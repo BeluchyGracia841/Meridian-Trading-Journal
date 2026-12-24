@@ -49,7 +49,7 @@ export interface PlanItem { label?: string; text: string; bullet?: boolean }
 export interface PlanSection { title: string; items: PlanItem[] }
 const LABEL = /^([^:]{2,70}?)\s*:(?:\s+(.*))?$/, BULLET = /^\s*(?:[-–•*▪◦·]|\d{1,2}[.)])\s+/
 /** A first line that is itself a rule is not a title. */
-const RULE = /^(?:je|j(?=['’])|i|on|pas|aucune?|jamais|toujours|maximum|max|no|never|always|stop)(?![\p{L}])/iu
+const RULE = /^(?:je|j(?=['’])|i|on|pas|aucune?|jamais|toujours|maximum|max|no|never|always|stop|yo|ning[uú]n[oa]?|nunca|siempre|m[aá]ximo|mwen|m|pa|okenn|janm|toujou|maksim[oò]m)(?![\p{L}])/iu
 const caps = (l: string) => { const x = l.replace(/[^\p{L}]/gu, ''); return x.length >= 3 && x === x.toUpperCase() && l.length <= 80 }
 /** Sections, labels and lists found in the text. Nothing is dropped: what is not recognised stays a paragraph. */
 export function planSections(text: string): PlanSection[] {
@@ -72,25 +72,25 @@ export function planSections(text: string): PlanSection[] {
 export function gaps(p: Pick<TradingPlan, 'rules' | 'text'>, t: T): string[] {
   const r = p.rules, out: string[] = [], need = (ok: unknown, en: string, fr: string) => { if (!ok) out.push(t(en, fr)) }
   need(r.pairs.length, 'the markets you trade', 'les marchés que tu trades'); need(r.sessions.length || (r.from && r.to), 'your hours or sessions', 'tes horaires ou tes sessions'); need(r.maxTrades, 'your number of trades per day', 'ton nombre de trades par jour'); need(r.maxLosses, 'when to stop after losses', 'quand t’arrêter après des pertes'); need(r.minRR, 'your minimum ratio', 'ton ratio minimum'); need(r.newsMinutes, 'what you do around news', 'ta distance avec les annonces')
-  need(/\b(setup|entr[ée]e|entry|entries|strat[ée]gie|strategy|m[ée]thode|method|cassure|breakout|retest|signal)/i.test(planSections(p.text).flatMap(s => s.items.filter(i => i.text).flatMap(i => [s.title, i.label ?? '', i.text])).join(' ')), 'your method to enter a trade', 'ta méthode pour entrer en position')
+  need(/\b(setup|entr[ée]e|entry|entries|strat[ée]gie|strategy|m[ée]thode|method|cassure|breakout|retest|signal|entrada|estrategia|m[ée]todo|ruptura|se[ñn]al|antre|estrateji|met[oò]d|siyal)/i.test(planSections(p.text).flatMap(s => s.items.filter(i => i.text).flatMap(i => [s.title, i.label ?? '', i.text])).join(' ')), 'your method to enter a trade', 'ta méthode pour entrer en position')
   return out
 }
 /** Numbers written in the text that differ from the rules the coach checks. */
 export function conflicts(p: Pick<TradingPlan, 'rules' | 'text'>, risk: Risk, t: T): string[] {
-  const x = findRules(p.text), r = p.rules, f = (n: number) => n2(n, t('en', 'fr') === 'fr'), out: string[] = []
+  const x = findRules(p.text), r = p.rules, f = (n: number) => n2(n, t('en-US', 'fr-FR')), out: string[] = []
   const see = (name: string, a: number | undefined, b: number | undefined, pre = '', post = '') => { if (a && b && a !== b) out.push(t(`${name}: ${pre}${f(a)}${post} in your text, ${pre}${f(b)}${post} in your rules`, `${name} : ${pre}${f(a)}${post} dans ton texte, ${pre}${f(b)}${post} dans tes règles`)) }
   see(t('Risk per trade', 'Risque par trade'), x.riskPct, risk.riskPct, '', ' %'); see(t('Maximum loss per day', 'Perte max par jour'), x.dailyLossPct, risk.dailyLossPct, '', ' %'); see(t('Trades per day', 'Trades par jour'), x.maxTrades, r.maxTrades); see(t('Stop after losses', 'Arrêt après pertes'), x.maxLosses, r.maxLosses); see(t('Minimum ratio', 'Ratio minimum'), x.minRR, r.minRR, '1:'); see(t('Minutes around news', 'Minutes autour des annonces'), x.newsMinutes, r.newsMinutes)
   return out
 }
 export const emptyLabels = (s: PlanSection[]) => s.flatMap(x => x.items).filter(i => i.label && !i.text).map(i => i.label!)
 
-const n2 = (n: number, fr: boolean) => new Intl.NumberFormat(fr ? 'fr-FR' : 'en-US', { maximumFractionDigits: 2 }).format(n)
+const n2 = (n: number, locale: string) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(n)
 /** The rules as short label and value pairs, for the page and the PDF. */
 export function ruleRows(r: PlanRules, risk: Risk, t: T, session: (s: PlanRules['sessions'][number]) => string): [string, string][] {
-  const f = (n: number) => n2(n, t('en', 'fr') === 'fr'), out: [string, string | undefined | 0][] = [
+  const f = (n: number) => n2(n, t('en-US', 'fr-FR')), out: [string, string | undefined | 0][] = [
     [t('Risk per trade', 'Risque par trade'), `${f(risk.riskPct)} %`], [t('Maximum loss per day', 'Perte max par jour'), `${f(risk.dailyLossPct)} %`], [t('Trades per day', 'Trades par jour'), r.maxTrades && t(`${r.maxTrades} at most`, `${r.maxTrades} au plus`)],
     [t('Stop after', 'Arrêt après'), r.maxLosses && t(`${r.maxLosses} loss${r.maxLosses > 1 ? 'es' : ''}`, `${r.maxLosses} perte${r.maxLosses > 1 ? 's' : ''}`)], [t('Minimum ratio', 'Ratio minimum'), r.minRR && `1:${f(r.minRR)}`], [t('Away from news', 'Distance des annonces'), r.newsMinutes && `${r.newsMinutes} min`],
-    [t('Hours', 'Horaires'), r.from && r.to ? `${r.from} – ${r.to}` : r.from ? t(`from ${r.from}`, `dès ${r.from}`) : r.to ? t(`until ${r.to}`, `jusqu’à ${r.to}`) : undefined], ['Sessions', r.sessions.map(session).join(', ')], [t('Markets', 'Marchés'), r.pairs.join(', ')]]
+    [t('Hours', 'Horaires'), r.from && r.to ? `${r.from} – ${r.to}` : r.from ? t(`from ${r.from}`, `dès ${r.from}`) : r.to ? t(`until ${r.to}`, `jusqu’à ${r.to}`) : undefined], [t('Sessions', 'Sessions'), r.sessions.map(session).join(', ')], [t('Markets', 'Marchés'), r.pairs.join(', ')]]
   return out.filter((x): x is [string, string] => !!x[1])
 }
 export async function planPdf(p: TradingPlan, risk: Risk, c: { t: T; owner: string; date: string; session: (s: PlanRules['sessions'][number]) => string }): Promise<Blob> {

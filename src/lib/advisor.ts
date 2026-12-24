@@ -59,7 +59,7 @@ export function checkTrade(x: Trade, c: Ctx, day = byOpenDay(c.trades)): Breach[
   return out
 }
 export const name = (s: Session, t: T) => s === 'Off-hours' ? t('off-hours', 'hors session') : s
-export const ruleName = (r: RuleId, t: T) => ({ pair: t('Markets of the plan', 'Marchés du plan'), session: 'Sessions', hours: t('Trading hours', 'Horaires'), risk: t('Risk per trade', 'Risque par trade'), rr: t('Minimum ratio', 'Ratio minimum'), stop: t('Stop recorded', 'Stop renseigné'), count: t('Trades per day', 'Trades par jour'), losses: t('Stop after losses', 'Arrêt après des pertes'), dayloss: t('Daily loss limit', 'Perte maximale du jour'), news: t('Distance from major news', 'Distance des annonces majeures') })[r]
+export const ruleName = (r: RuleId, t: T) => ({ pair: t('Markets of the plan', 'Marchés du plan'), session: t('Sessions', 'Sessions'), hours: t('Trading hours', 'Horaires'), risk: t('Risk per trade', 'Risque par trade'), rr: t('Minimum ratio', 'Ratio minimum'), stop: t('Stop recorded', 'Stop renseigné'), count: t('Trades per day', 'Trades par jour'), losses: t('Stop after losses', 'Arrêt après des pertes'), dayloss: t('Daily loss limit', 'Perte maximale du jour'), news: t('Distance from major news', 'Distance des annonces majeures') })[r]
 const RULE_TIP: Record<RuleId, [string, string]> = {
   pair: ['Trade only the markets written in your plan, or update the plan first.', 'Trade seulement les marchés écrits dans ton plan, ou mets d’abord le plan à jour.'],
   session: ['Close the platform outside your sessions.', 'Ferme la plateforme en dehors de tes sessions.'],
@@ -88,14 +88,14 @@ export function adherence(ts: Trade[], c: Ctx): Adherence {
 
 /* ---------- Common mistakes ---------- */
 const TIPS: [RegExp, [string, string]][] = [
-  [/sans plan|no plan/i, ['Write entry, stop and target in the planner first. If you cannot, there is no trade.', 'Écris d’abord entrée, stop et objectif dans le plan de trade. Si tu n’y arrives pas, il n’y a pas de trade.']],
+  [/sans plan|no plan|sin plan|san plan/i, ['Write entry, stop and target in the planner first. If you cannot, there is no trade.', 'Écris d’abord entrée, stop et objectif dans le plan de trade. Si tu n’y arrives pas, il n’y a pas de trade.']],
   [/revenge/i, ['After a loss, step away for 30 minutes. The breathing exercise helps.', 'Après une perte, éloigne-toi 30 minutes. L’exercice de respiration aide.']],
-  [/surtrad|overtrad/i, ['Set a number of trades per day in your plan, and stop when you reach it.', 'Fixe un nombre de trades par jour dans ton plan, et arrête quand tu l’atteins.']],
-  [/sl d[ée]plac|moved sl/i, ['Once the order is placed, the stop may only move towards profit.', 'Une fois l’ordre placé, le stop ne bouge que dans le sens du gain.']],
-  [/trop gros|oversize/i, ['Take the size from the position calculator, never by feel.', 'Prends la taille du calculateur de position, jamais au ressenti.']],
+  [/surtrad|overtrad|sobreoper|tw[oò]p trade/i, ['Set a number of trades per day in your plan, and stop when you reach it.', 'Fixe un nombre de trades par jour dans ton plan, et arrête quand tu l’atteins.']],
+  [/sl d[ée]plac|moved sl|sl movido|sl deplase/i, ['Once the order is placed, the stop may only move towards profit.', 'Une fois l’ordre placé, le stop ne bouge que dans le sens du gain.']],
+  [/trop gros|oversize|demasiado grande|tw[oò] gwo/i, ['Take the size from the position calculator, never by feel.', 'Prends la taille du calculateur de position, jamais au ressenti.']],
   [/fomo/i, ['If price left without you, wait for a retest or for the next setup.', 'Si le prix est parti sans toi, attends un retest ou le setup suivant.']],
-  [/h[âa]tive|early exit/i, ['Write down what would make you exit early. Without that signal, leave the trade alone.', 'Écris ce qui justifierait une sortie anticipée. Sans ce signal, laisse courir.']],
-  [/tardive|late entry/i, ['Place a limit order on your level rather than chasing price.', 'Place un ordre limite sur ton niveau plutôt que de courir après le prix.']],
+  [/h[âa]tive|early exit|salida temprana|soti bon[eè]/i, ['Write down what would make you exit early. Without that signal, leave the trade alone.', 'Écris ce qui justifierait une sortie anticipée. Sans ce signal, laisse courir.']],
+  [/tardive|late entry|entrada tard|antre an reta/i, ['Place a limit order on your level rather than chasing price.', 'Place un ordre limite sur ton niveau plutôt que de courir après le prix.']],
 ]
 export const mistakeTip = (tag: string, t: T) => t(...(TIPS.find(([r]) => r.test(tag))?.[1] ?? ['Write one sentence on what triggers it, and read it before each session.', 'Écris en une phrase ce qui la déclenche, et relis-la avant chaque séance.']))
 /** Mistakes tagged on trades, most frequent first, compared with the same length of time before. */

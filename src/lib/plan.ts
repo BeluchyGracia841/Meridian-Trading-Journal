@@ -48,34 +48,34 @@ export async function readPlanFile(f: File, min = 20): Promise<string> {
 
 /* ---------- Finding the rules written in a text ---------- */
 const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[’`]/g, "'")
-const WORDS: Record<string, number> = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, one: 1, two: 2, three: 3, four: 4, five: 5 }
+const WORDS: Record<string, number> = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, one: 1, two: 2, three: 3, four: 4, five: 5, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, youn: 1, twa: 3, kat: 4, senk: 5, sis: 6 }
 const NUM = `(\\d+|${Object.keys(WORDS).join('|')})`, num = (s: string) => WORDS[s] ?? Number(s.replace(',', '.'))
-const NO = /\b(pas|jamais|eviter?|sans|aucune?|interdite?s?|hors|no|not|never|avoid|without|don't|outside)\b/
-const ALIAS: [RegExp, string][] = [[/\bl'or\b|\bgold\b/, 'XAUUSD'], [/\bnasdaq\b|\bus100\b/, 'NAS100'], [/\bdow jones\b/, 'US30'], [/\bdax\b|\bde40\b/, 'GER40'], [/\bs&p ?500\b|\bus500\b/, 'SPX500'], [/\bbitcoin\b/, 'BTCUSD']]
+const NO = /\b(pas|jamais|eviter?|sans|aucune?|interdite?s?|hors|no|not|never|avoid|without|don't|outside|ningun[ao]?|nunca|sin|evit[ao]|fuera|okenn|janm|deyo)\b/
+const ALIAS: [RegExp, string][] = [[/\bl'or\b|\bgold\b|\boro\b/, 'XAUUSD'], [/\bnasdaq\b|\bus100\b/, 'NAS100'], [/\bdow jones\b/, 'US30'], [/\bdax\b|\bde40\b/, 'GER40'], [/\bs&p ?500\b|\bus500\b/, 'SPX500'], [/\bbitcoin\b/, 'BTCUSD']]
 const CUR = 'usd|eur|gbp|jpy|chf|cad|aud|nzd|cny|xau|xag|btc|eth'
-const SESS: [RegExp, Session][] = [[/\b(londres|london)\b/, 'London'], [/\b(new york|ny|americaine|us session)\b/, 'New York'], [/\b(tokyo|asie|asiatique|asian?)\b/, 'Tokyo']]
+const SESS: [RegExp, Session][] = [[/\b(londres|london|lond)\b/, 'London'], [/\b(new york|ny|americaine|americana|ameriken|us session)\b/, 'New York'], [/\b(tokyo|asie|asiatique|asiatica|azi|asian?)\b/, 'Tokyo']]
 
-/** Reads the usual rules out of free text, in French or English. The trader always checks them before saving. */
+/** Reads the usual rules out of free text, in the four languages. The trader always checks them before saving. */
 export function findRules(text: string): Partial<PlanRules> & { riskPct?: number; dailyLossPct?: number } {
   const out: ReturnType<typeof findRules> = {}, pairs = new Set<string>(), sessions = new Set<Session>()
   // PDF lines are cut at the margin: a line that starts in lower case continues the one before.
   for (const l of plain(text.replace(/([^\n.;!?])[ \t]*\n(?=[a-zà-ÿ%])/g, '$1 ')).split(/\n|[.;!](?=\s|$)/)) {
-    const pct = l.match(/(\d+(?:[.,]\d+)?)\s*%/), daily = /\b(jour|jours|journalier\w*|quotidien\w*|journee|daily|day)\b/.test(l), no = NO.test(l), news = /\b(annonces?|news|nfp|cpi|fomc)\b/.test(l)
+    const pct = l.match(/(\d+(?:[.,]\d+)?)\s*%/), daily = /\b(jour|jours|journalier\w*|quotidien\w*|journee|daily|day|dias?|diari[ao]|jou|jounen)\b/.test(l), no = NO.test(l), news = /\b(annonces?|noticias?|anuncios?|anons|news|nfp|cpi|fomc)\b/.test(l)
     if (pct) {
       const v = num(pct[1])
-      if (daily && /\b(pertes?|loss|drawdown|dd|perdre|lose)\b/.test(l)) { if (v > 0 && v <= 50) out.dailyLossPct ??= v }
-      else if (/\b(risqu\w*|risk\w*)\b/.test(l) && !/\b(semaine|week|mois|month|total)/.test(l) && !daily && v > 0 && v <= 20) out.riskPct ??= v
+      if (daily && /\b(pertes?|perdidas?|pet|pedi|perder|loss|drawdown|dd|perdre|lose)\b/.test(l)) { if (v > 0 && v <= 50) out.dailyLossPct ??= v }
+      else if (/\b(risqu\w*|risk\w*|riesgo|arriesg\w*)\b/.test(l) && !/\b(semaine|week|mois|month|semana|semen|mes|mwa|total)/.test(l) && !daily && v > 0 && v <= 20) out.riskPct ??= v
     }
-    const loss = l.match(new RegExp(`\\b${NUM}\\s+(?:trades?\\s+|positions?\\s+)?(?:pertes?|losses|loss|losing|perdante?s?)\\b`))
+    const loss = l.match(new RegExp(`\\b${NUM}\\s+(?:trades?\\s+|positions?\\s+|operaciones\\s+)?(?:pertes?|perdidas?|pet|losses|loss|losing|perdante?s?)\\b`))
     if (loss) { const v = num(loss[1]); if (v > 0 && v <= 20) out.maxLosses ??= v }
-    else if (daily && !pct) { const m = l.match(new RegExp(`\\b${NUM}\\s+(?:[a-z]+\\s+){0,2}?(?:trades?|positions?)\\b`)) ?? l.match(/\b(?:trades?|positions?)\b[^0-9]{0,30}?\b(\d+)\b/); const v = m && num(m[1]); if (v && v <= 50) out.maxTrades ??= v }
+    else if (daily && !pct) { const m = l.match(new RegExp(`\\b${NUM}\\s+(?:[a-z]+\\s+){0,2}?(?:trades?|positions?|operacion(?:es)?)\\b`)) ?? l.match(/\b(?:trades?|positions?|operacion(?:es)?)\b[^0-9]{0,30}?\b(\d+)\b/); const v = m && num(m[1]); if (v && v <= 50) out.maxTrades ??= v }
     const rr = l.match(/\b1\s*[:/]\s*(\d+(?:[.,]\d+)?)/) ?? l.match(/\b(\d+(?:[.,]\d+)?)\s*r\b/)
-    if (rr && /\b(ratio|rr|r\/r|r:r|risk.?reward|reward|gain|minimum|min|objectif|target)\b/.test(l)) { const v = num(rr[1]); if (v > 0 && v <= 20) out.minRR ??= v }
+    if (rr && /\b(ratio|rr|r\/r|r:r|risk.?reward|reward|gain|minimum|min|objectif|target|objetivo|objektif|minimo|minimom|rapo)\b/.test(l)) { const v = num(rr[1]); if (v > 0 && v <= 20) out.minRR ??= v }
     if (news) { const m = l.match(/(\d+)\s*(min|h)/); if (m) { const v = Number(m[1]) * (m[2] === 'h' ? 60 : 1); if (v > 0 && v <= 120) out.newsMinutes ??= v } }
     if (no) continue
-    const h = !news && l.match(/\b(\d{1,2})\s*[h:]\s*(\d{2})?\s*(?:a|-|–|to|et|and|jusqu'a)\s*(\d{1,2})\s*[h:]\s*(\d{2})?/)
+    const h = !news && l.match(/\b(\d{1,2})\s*[h:]\s*(\d{2})?\s*(?:a|-|–|to|et|and|jusqu'a|hasta|rive)\s*(\d{1,2})\s*[h:]\s*(\d{2})?/)
     if (h && Number(h[1]) < 24 && Number(h[3]) < 24 && !out.from) { out.from = `${h[1].padStart(2, '0')}:${h[2] ?? '00'}`; out.to = `${h[3].padStart(2, '0')}:${h[4] ?? '00'}` }
-    if (/\b(sessions?|horaires?|hours|kill ?zones?|trad\w+)\b/.test(l) && !/\brange\b/.test(l)) for (const [r, s] of SESS) if (r.test(l)) sessions.add(s)
+    if (/\b(sessions?|sesion(?:es)?|sesyon|horarios?|orè|oper[oa]r?|horaires?|hours|kill ?zones?|trad\w+)\b/.test(l) && !/\brange\b/.test(l)) for (const [r, s] of SESS) if (r.test(l)) sessions.add(s)
     for (const m of l.matchAll(new RegExp(`\\b(${CUR}) ?[/-]? ?(${CUR})\\b`, 'g'))) if (m[1] !== m[2]) pairs.add((m[1] + m[2]).toUpperCase())
     for (const m of l.matchAll(/\b(us30|nas100|spx500|ger40|uk100|fra40|jp225|us2000|usoil)\b/g)) pairs.add(m[1].toUpperCase())
     for (const [r, p] of ALIAS) if (r.test(l)) pairs.add(p)
@@ -94,30 +94,7 @@ export function sameMarket(a: string, b: string) {
 export const planCurrencies = (pairs: string[]) => new Set(pairs.flatMap(targetsOf))
 export const emptyRules = (): PlanRules => ({ pairs: [], sessions: [] })
 
-export const template = (fr: boolean) => fr ? `MON OBJECTIF
-Pourquoi je trade, et ce que je vise cette année :
-
-MES MARCHÉS ET MES HORAIRES
-Marchés : EURUSD, XAUUSD
-Je trade la session de Londres, de 9h à 12h.
-
-MA MÉTHODE
-Mon setup :
-Ce que j'attends avant d'entrer :
-Où je place mon stop :
-Ratio minimum : 1:2
-
-MON RISQUE
-Risque par trade : 1 %
-Perte maximale par jour : 3 %
-Maximum 3 trades par jour.
-J'arrête après 2 pertes dans la journée.
-Aucune entrée 30 minutes avant ou après une annonce majeure.
-
-MA DISCIPLINE
-Avant la séance :
-Si je sens la frustration ou le FOMO :
-Après la séance :` : `MY GOAL
+export const template = (t: (en: string, fr: string) => string) => t(`MY GOAL
 Why I trade, and what I aim for this year:
 
 MY MARKETS AND HOURS
@@ -140,4 +117,27 @@ No entry within 30 minutes of major news.
 MY DISCIPLINE
 Before the session:
 If I feel frustration or FOMO:
-After the session:`
+After the session:`, `MON OBJECTIF
+Pourquoi je trade, et ce que je vise cette année :
+
+MES MARCHÉS ET MES HORAIRES
+Marchés : EURUSD, XAUUSD
+Je trade la session de Londres, de 9h à 12h.
+
+MA MÉTHODE
+Mon setup :
+Ce que j'attends avant d'entrer :
+Où je place mon stop :
+Ratio minimum : 1:2
+
+MON RISQUE
+Risque par trade : 1 %
+Perte maximale par jour : 3 %
+Maximum 3 trades par jour.
+J'arrête après 2 pertes dans la journée.
+Aucune entrée 30 minutes avant ou après une annonce majeure.
+
+MA DISCIPLINE
+Avant la séance :
+Si je sens la frustration ou le FOMO :
+Après la séance :`)

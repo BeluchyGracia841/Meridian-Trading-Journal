@@ -33,7 +33,7 @@ export function answer(q: Ask, i: AskIn): Answer {
   }
   if (q === 'best' || q === 'drop') {
     if (own.length < 15) return few(15)
-    const dims: [string, Group[]][] = [[t('Market', 'Marché'), groupBy(own, x => x.pair)], ['Session', groupBy(own, x => x.session === 'Off-hours' ? t('Off-hours', 'Hors session') : x.session)], [t('Strategy', 'Stratégie'), groupBy(own, x => x.strategyId && names.get(x.strategyId))], ['Direction', groupBy(own, x => x.direction === 'long' ? 'Long' : 'Short')]]
+    const dims: [string, Group[]][] = [[t('Market', 'Marché'), groupBy(own, x => x.pair)], [t('Session', 'Session'), groupBy(own, x => x.session === 'Off-hours' ? t('Off-hours', 'Hors session') : x.session)], [t('Strategy', 'Stratégie'), groupBy(own, x => x.strategyId && names.get(x.strategyId))], [t('Direction', 'Direction'), groupBy(own, x => x.direction === 'long' ? 'Long' : 'Short')]]
     for (const [name, g] of dims) { const l = solid(g), x = q === 'best' ? l[0] : l.at(-1); if (!x || (q === 'best' ? x.avgR <= 0 || l.length < 2 : x.avgR >= 0)) continue; const line = t(`${name}: ${x.key}, ${R(x.avgR)} on average over ${x.n} trades.`, `${name} : ${x.key}, ${R(x.avgR)} en moyenne sur ${x.n} trades.`); L.push({ tone: q === 'best' ? 'good' : 'bad', text: line }) }
     if (q === 'best') return { short: L.length ? t('Your best results come together here:', 'Tes meilleurs résultats se trouvent ici :') : t('No condition stands out yet.', 'Aucune condition ne se détache encore.'), lines: L, to: '/analytics' }
     const k = leaks(i.trades, ctx).find(x => !x.id.startsWith('p:')); if (k) say('bad', `Habit: ${leakName(k.id, t)}, ${R(k.avgR)} on average over ${k.n} trades.`, `Habitude : ${leakName(k.id, t)}, ${R(k.avgR)} en moyenne sur ${k.n} trades.`)

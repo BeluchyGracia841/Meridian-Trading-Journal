@@ -1,3 +1,5 @@
+import { LangSelect } from '../ui/LangSelect'
+import { dateFmt } from '../lib/i18n'
 import { useState, type FormEvent } from 'react'
 import { ArrowDown, ArrowUp, EyeOff, Eye, Plus, RotateCcw, Smartphone, Star, Trash2, Volume2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -29,7 +31,7 @@ function Look() {
   const pick = <V extends string>(label: string, value: V, onChange: (v: V) => void, items: [V, string][], note?: string) => <div className="field"><span>{label}</span><Tabs label={label} value={value} onChange={onChange} items={items} />{note && <small>{note}</small>}</div>
   return <><div className="grid g2">
     <Card title={t('Appearance', 'Apparence')}><div className="stack">
-      {pick(t('Language', 'Langue'), s.lang, lang => update({ lang }), [['fr', 'Français'], ['en', 'English']])}
+      <Field label={t('Language', 'Langue')}><LangSelect value={s.lang} label={t('Language', 'Langue')} onChange={lang => update({ lang })} /></Field>
       {pick(t('Theme', 'Thème'), s.theme, theme => update({ theme }), [['dark', t('Dark', 'Sombre')], ['light', t('Light', 'Clair')], ['system', t('Like my device', 'Comme mon appareil')]])}
       <div className="field"><span>{t('Accent colour', 'Couleur d’accent')}</span><div className="row">{Object.entries(ACCENTS).map(([k, a]) => <button key={k} className="swatch" aria-pressed={s.accent === k} aria-label={t(a.en, a.fr)} title={t(a.en, a.fr)} style={{ background: a.dark }} onClick={() => update({ accent: k })} />)}</div></div>
       {pick(t('Gains and losses', 'Gains et pertes'), s.pnlColors, pnlColors => update({ pnlColors }), [['classic', t('Green and red', 'Vert et rouge')], ['accessible', t('Blue and orange', 'Bleu et orange')]], t('Blue and orange stay distinct for colour-blind users.', 'Bleu et orange restent distincts pour les daltoniens.'))}
@@ -38,14 +40,14 @@ function Look() {
     <Card title={t('Reading comfort', 'Confort de lecture')}><div className="stack">
       {pick<NonNullable<Settings['textSize']>>(t('Text size', 'Taille du texte'), s.textSize ?? 'normal', v => update({ textSize: v === 'normal' ? undefined : v }), [['small', t('Small', 'Petite')], ['normal', t('Normal', 'Normale')], ['large', t('Large', 'Grande')], ['huge', t('Very large', 'Très grande')]])}
       {pick(t('Density', 'Densité'), s.density, density => update({ density }), [['comfortable', t('Comfortable', 'Confortable')], ['compact', t('Compact', 'Compacte')]])}
-      {pick(t('Time', 'Heure'), s.clock ?? 'auto', v => update({ clock: v === 'auto' ? undefined : v as Settings['clock'] }), [['auto', t('Automatic', 'Automatique')], ['24', '24 h'], ['12', '12 h (AM / PM)']], `${t('Now: ', 'Maintenant : ')}${new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(new Date())}`)}
+      {pick(t('Time', 'Heure'), s.clock ?? 'auto', v => update({ clock: v === 'auto' ? undefined : v as Settings['clock'] }), [['auto', t('Automatic', 'Automatique')], ['24', '24 h'], ['12', '12 h (AM / PM)']], `${t('Now: ', 'Maintenant : ')}${dateFmt(locale, { hour: '2-digit', minute: '2-digit' }).format(new Date())}`)}
       {pick(t('Amounts', 'Montants'), s.noCents ? 'round' : 'full', v => update({ noCents: v === 'round' || undefined }), [['full', t('With cents', 'Avec centimes')], ['round', t('Rounded', 'Arrondis')]], `${t('Example: ', 'Exemple : ')}${money(153.17)}`)}
       <Check checked={!s.noHelp} onChange={v => update({ noHelp: !v || undefined })}>{t('Show the explanations in the trade form', 'Afficher les explications dans le formulaire de trade')}</Check>
     </div></Card></div>
     <Widgets /><Btn icon={RotateCcw} style={{ justifySelf: 'start' }} onClick={reset}>{t('Restore the original display', 'Remettre l’affichage d’origine')}</Btn></>
 }
 function Widgets() {
-  const { t, settings: s, update } = useApp(), W: Record<string, string> = { today: t('Can I trade now?', 'Puis-je trader maintenant ?'), todo: t('My day', 'Ma journée'), coach: t('My priority with the coach', 'Ma priorité avec le coach'), month: t('Month at a glance', 'Le mois en un coup d’œil'), clocks: t('Market sessions', 'Sessions de marché'), news: t('Next announcements', 'Prochaines annonces'), stats: t('Overall figures', 'Chiffres globaux'), equity: t('Cumulative result', 'Résultat cumulé'), accounts: t('Accounts', 'Comptes'), week: t('This week', 'Cette semaine'), discipline: 'Discipline', recent: t('Latest trades', 'Derniers trades'), insights: t('What your trades say', 'Ce que disent tes trades') }
+  const { t, settings: s, update } = useApp(), W: Record<string, string> = { today: t('Can I trade now?', 'Puis-je trader maintenant ?'), todo: t('My day', 'Ma journée'), coach: t('My priority with the coach', 'Ma priorité avec le coach'), month: t('Month at a glance', 'Le mois en un coup d’œil'), clocks: t('Market sessions', 'Sessions de marché'), news: t('Next announcements', 'Prochaines annonces'), stats: t('Overall figures', 'Chiffres globaux'), equity: t('Cumulative result', 'Résultat cumulé'), accounts: t('Accounts', 'Comptes'), week: t('This week', 'Cette semaine'), discipline: t('Discipline', 'Discipline'), recent: t('Latest trades', 'Derniers trades'), insights: t('What your trades say', 'Ce que disent tes trades') }
   const move = (i: number, d: number) => { const w = [...s.widgets];[w[i], w[i + d]] = [w[i + d], w[i]]; update({ widgets: w }) }
   return <Card title={t('Blocks of the dashboard', 'Blocs du tableau de bord')}><ul className="list">{s.widgets.map((w, i) => <li key={w.id} className="row between"><Check checked={w.on} onChange={on => update({ widgets: s.widgets.map(x => x.id === w.id ? { ...x, on } : x) })}>{W[w.id]}</Check><span><Btn kind="quiet" icon={ArrowUp} disabled={!i} aria-label={t(`Move ${W[w.id]} up`, `Monter ${W[w.id]}`)} onClick={() => move(i, -1)} /><Btn kind="quiet" icon={ArrowDown} disabled={i === s.widgets.length - 1} aria-label={t(`Move ${W[w.id]} down`, `Descendre ${W[w.id]}`)} onClick={() => move(i, 1)} /></span></li>)}</ul></Card>
 }

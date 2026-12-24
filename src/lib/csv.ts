@@ -43,11 +43,11 @@ const when = (s?: string) => {
   return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}T${(m[4] ?? '00').padStart(2, '0')}:${m[5] ?? '00'}` : undefined
 }
 const ALIASES: Record<string, string[]> = {
-  pair: ['symbol', 'market', 'marché', 'pair', 'item', 'instrument', 'paire', 'symbole', 'ticker'], direction: ['type', 'direction', 'side', 'sens'],
-  opened: ['open time', 'opened', 'opentime', 'entry time', 'date', 'time', 'ouverture', 'opening time'], closed: ['close time', 'clôture', 'closed', 'closetime', 'exit time', 'closing time', 'fermeture'],
-  size: ['volume', 'size', 'lots', 'qty', 'quantity', 'taille'], entry: ['entry', 'entry price', 'open price', 'opening price', 'price', 'entrée'], exit: ['exit', 'exit price', 'close price', 'closing price', 'sortie'],
-  stop: ['s/l', 'sl', 'stop', 'stop loss'], target: ['t/p', 'tp', 'objectif', 'target', 'take profit'], pnl: ['profit', 'pnl', 'p&l', 'p/l', 'net p&l', 'net profit', 'résultat'],
-  commission: ['commission', 'commissions', 'fees', 'frais'], swap: ['swap'], risk: ['risk', 'risk ($)', 'risque'], notes: ['notes', 'comment', 'commentaire'],
+  pair: ['symbol', 'market', 'marché', 'pair', 'item', 'instrument', 'paire', 'symbole', 'símbolo', 'mercado', 'senbòl', 'mache', 'ticker'], direction: ['type', 'direction', 'side', 'sens', 'dirección', 'tipo', 'direksyon'],
+  opened: ['open time', 'opened', 'opentime', 'entry time', 'date', 'time', 'ouverture', 'opening time', 'apertura', 'fecha', 'ouvèti'], closed: ['close time', 'clôture', 'closed', 'closetime', 'exit time', 'closing time', 'fermeture', 'cierre', 'fèmti'],
+  size: ['volume', 'size', 'lots', 'qty', 'quantity', 'taille', 'volumen', 'tamaño', 'gwosè'], entry: ['entry', 'entry price', 'open price', 'opening price', 'price', 'entrée', 'entrada', 'antre'], exit: ['exit', 'exit price', 'close price', 'closing price', 'sortie', 'salida', 'soti'],
+  stop: ['s/l', 'sl', 'stop', 'stop loss'], target: ['t/p', 'tp', 'objectif', 'target', 'take profit'], pnl: ['profit', 'pnl', 'p&l', 'p/l', 'net p&l', 'net profit', 'résultat', 'resultado', 'beneficio', 'rezilta'],
+  commission: ['commission', 'commissions', 'fees', 'frais', 'comisión', 'komisyon'], swap: ['swap'], risk: ['risk', 'risk ($)', 'risque', 'riesgo', 'risk'], notes: ['notes', 'comment', 'commentaire', 'comentario', 'notas', 'nòt'],
 }
 export type ImportedTrade = Omit<Trade, 'id' | 'updatedAt' | 'dirty' | 'accountId'>
 export function parseTrades(text: string): { trades: ImportedTrade[]; skipped: number; missing: string[] } {

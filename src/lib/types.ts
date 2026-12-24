@@ -1,3 +1,4 @@
+import { type Lang } from './i18n'
 export interface Row { id: string; updatedAt: number; dirty: 0 | 1; deleted?: 0 | 1 }
 
 export type Direction = 'long' | 'short'
@@ -165,7 +166,7 @@ export interface OwnReminder { id: string; text: string; time: string; days: num
 export interface Me { photo?: string; colour?: string; bio?: string; style?: 'scalp' | 'day' | 'swing' | 'position'; since?: string; sessions?: Session[]; markets?: string; why?: string }
 export interface CalcSettings { own?: { symbol: string; pip: number; contract: number; quote: string; rate: number; unit: string }[]; /** What the broker really charges, for each market. */ values?: Record<string, { pip?: number; fee?: number; spread?: number }>; leverage?: number; last?: string }
 export interface Settings extends Row {
-  lang: 'fr' | 'en'
+  lang: Lang
   theme: 'dark' | 'light' | 'system'
   accent: string
   pnlColors: 'classic' | 'accessible'

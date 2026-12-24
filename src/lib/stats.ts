@@ -86,5 +86,5 @@ export function rBuckets(trades: Trade[]) {
 /** Fixed decimals with the separator of the language on screen. */
 export function fx(n: number, digits: number) {
   const s = n.toFixed(digits).replace(/^-(0\.?0*)$/, '$1')
-  return typeof document !== 'undefined' && document.documentElement.lang === 'fr' ? s.replace('.', ',') : s
+  return typeof document !== 'undefined' && document.documentElement.lang !== 'en' ? s.replace('.', ',') : s
 }

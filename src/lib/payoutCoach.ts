@@ -1,3 +1,4 @@
+import { dateFmt } from './i18n'
 import type { Line } from './advisor'
 import { CATEGORIES, categoryName, expensesOf } from './expenses'
 import { gross, propPlan, propStatus } from './prop'
@@ -50,7 +51,7 @@ export function splitMoney(trading: number, b: Budget, expenses: Expense[]): Spl
   return { pool: trading + b.income, tax, parts, save, trade, free: left - save - trade, missing: sum(parts.map(p => p.need - p.got)) }
 }
 
-const longDay = (d: string, t: T) => parseDay(d).toLocaleDateString(t('en-US', 'fr-FR'), { day: 'numeric', month: 'long' }), between = (a: string, b: string) => Math.round((parseDay(b).getTime() - parseDay(a).getTime()) / 86400000)
+const longDay = (d: string, t: T) => dateFmt(t('en-US', 'fr-FR'), { day: 'numeric', month: 'long' }).format(parseDay(d)), between = (a: string, b: string) => Math.round((parseDay(b).getTime() - parseDay(a).getTime()) / 86400000)
 export function payoutAdvice(c: PayoutCtx, list = payoutSources(c), m = monthMoney(c), plan = advisedPayouts(list, m.need)): Line[] {
   const { t, money } = c, out: Line[] = [], add = (tone: Line['tone'], en: string, fr: string) => { out.push({ tone, text: t(en, fr) }) }, funded = list.filter(s => s.kind === 'funded'), b = { ...BUDGET0, ...c.settings.budget }
   if (!m.expenses) add('warn', 'Add your expenses for the month: the advice will then follow your real needs.', 'Ajoute tes dépenses du mois : les conseils suivront alors tes vrais besoins.')

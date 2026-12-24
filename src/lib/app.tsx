@@ -1,3 +1,5 @@
+import { isLang, langReady, loadLang, localeOf, makeT, type Lang } from './i18n'
+import { dateFmt } from './i18n'
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ownEvents } from './infos'
@@ -44,7 +46,7 @@ export function applyTheme(s: Pick<Settings, 'theme' | 'accent' | 'pnlColors' | 
 /** The theme last used on this device, for the welcome screen and new journals. */
 export const lastTheme = (): Settings['theme'] => { const v = localStorage.getItem('meridian.theme'); return v === 'light' || v === 'system' ? v : 'dark' }
 /** The language last used on this device, else the browser's. */
-export const guessLang = (): 'fr' | 'en' => { const v = localStorage.getItem('meridian.lang'); return v === 'fr' || v === 'en' ? v : navigator.language.toLowerCase().startsWith('fr') ? 'fr' : 'en' }
+export const guessLang = (): Lang => { const v = localStorage.getItem('meridian.lang'), n = navigator.language.toLowerCase().slice(0, 2); return isLang(v) ? v : isLang(n) ? n : 'en' }
 
 export function AppProvider({ profile, onExit, children }: { profile: Profile; onExit: () => void; children: ReactNode }) {
   const db = useMemo(() => new JournalDB(profile.id), [profile.id])
@@ -80,11 +82,15 @@ export function AppProvider({ profile, onExit, children }: { profile: Profile; o
   }, [settings, all])
   useEffect(() => { if (!toastMsg) return; const h = setTimeout(() => setToast(''), 3500); return () => clearTimeout(h) }, [toastMsg])
 
+  // The words of the language arrive before the journal is shown, or changes language.
+  const [asked, setAsked] = useState<Lang>(), words = langReady(settings.lang) || asked === settings.lang ? settings.lang : undefined
+  useEffect(() => { if (!all) return; let on = true; void loadLang(settings.lang).catch(e => console.error(e)).then(() => { if (on) setAsked(settings.lang) }); return () => { on = false } }, [all, settings.lang])
+
   const update = useCallback((p: Partial<Settings>) => { const next = { ...latest.current, ...p }; latest.current = next; void save(db, 'settings', next) }, [db])
   const ask = useCallback((title: string, body: string, action: string) => new Promise<boolean>(res => setPrompt({ title, body, action, done: v => { setPrompt(null); res(v) } })), [])
 
-  if (!all) return <div className="boot" aria-busy="true" />
-  const fr = settings.lang === 'fr', locale = (fr ? 'fr-FR' : 'en-US') + (settings.clock ? `-u-hc-h${settings.clock === '24' ? 23 : 12}` : '')
+  if (!all || !words) return <div className="boot" aria-busy="true" />
+  const locale = localeOf(words) + (settings.clock ? `-u-hc-h${settings.clock === '24' ? 23 : 12}` : '')
   const money: Ctx['money'] = (n, o) => {
     if (settings.privacy) return '••••'
     const d = o?.digits ?? (settings.noCents || Math.abs(n) >= 10000 || Number.isInteger(n) ? 0 : 2)
@@ -92,9 +98,9 @@ export function AppProvider({ profile, onExit, children }: { profile: Profile; o
   }
   const { settings: _s, ...data } = all
   const value: Ctx = {
-    db, profile, data, settings, t: (en, f) => fr ? f : en, locale, accountId, setAccountId,
+    db, profile, data, settings, t: makeT(words), locale, accountId, setAccountId,
     trades: accountId === 'all' ? data.trades : data.trades.filter(x => x.accountId === accountId),
-    money, fmtDate: (s, o) => new Intl.DateTimeFormat(locale, o ?? { day: 'numeric', month: 'short' }).format(new Date(s.length === 10 ? s + 'T00:00' : s)),
+    money, fmtDate: (s, o) => dateFmt(locale, o ?? { day: 'numeric', month: 'short' }).format(new Date(s.length === 10 ? s + 'T00:00' : s)),
     update, toast: setToast, toastMsg, ask, editing, editTrade: x => setEditing(x ?? {}), closeEditor: () => setEditing(null),
     pausing, setPausing, dark, toggleTheme: () => { const theme = dark ? 'light' as const : 'dark' as const; applyTheme({ ...settings, theme }); update({ theme }) },
     signOut: onExit, prompt,

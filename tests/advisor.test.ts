@@ -1,3 +1,4 @@
+import { makeT } from '../src/lib/i18n'
 import { describe, expect, it } from 'vitest'
 import { strToU8, zipSync } from 'fflate'
 import { adherence, balanceBefore, checkTrade, commonMistakes, dayBrief, mistakeTip, newTradeHints, stampNews, tradeVerdict, type Ctx } from '../src/lib/advisor'
@@ -16,7 +17,7 @@ const ev = (time: string, p: Partial<NewsEvent> = {}): NewsEvent => ({ title: 'C
 describe('rules found in a plan', () => {
   it('reads both templates in full', () => {
     const want = { riskPct: 1, dailyLossPct: 3, maxTrades: 3, maxLosses: 2, minRR: 2, newsMinutes: 30, from: '09:00', to: '12:00', sessions: ['London'], pairs: ['EURUSD', 'XAUUSD'] }
-    expect(findRules(template(true))).toEqual(want); expect(findRules(template(false))).toEqual(want)
+    expect(findRules(template(makeT('fr')))).toEqual(want); expect(findRules(template(makeT('en')))).toEqual(want)
   })
   it('reads other wordings', () => {
     expect(findRules('Je risque 0,5 % du capital par position.\nPas plus de deux trades par jour\nRR min 1:2,5')).toEqual({ riskPct: .5, maxTrades: 2, minRR: 2.5 })

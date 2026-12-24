@@ -1,3 +1,4 @@
+import { makeT, type Lang } from './i18n'
 import Dexie, { type Table } from 'dexie'
 import { COLLECTIONS, type Collection, type Row, type Settings, type Tables } from './types'
 
@@ -45,26 +46,24 @@ export async function all<C extends Collection>(db: JournalDB, c: C): Promise<Ta
 
 export const DEFAULT_WIDGETS = ['today', 'todo', 'coach', 'stats', 'equity', 'month', 'week', 'discipline', 'insights', 'clocks', 'news', 'accounts', 'recent']
 export const DEFAULT_PAIRS = ['EURUSD', 'GBPUSD', 'USDJPY', 'XAUUSD', 'US30', 'NAS100', 'SPX500', 'GER40', 'UK100', 'BTCUSD']
-export function defaultSettings(lang: 'fr' | 'en'): Settings {
-  const fr = lang === 'fr'
+export function defaultSettings(lang: Lang): Settings {
+  const L = makeT(lang)
   return {
     id: 'main', updatedAt: 0, dirty: 0, lang, theme: 'dark', accent: 'amber', pnlColors: 'classic', density: 'comfortable',
     currency: 'USD', privacy: false, riskPct: 1, dailyLossPct: 3,
     widgets: DEFAULT_WIDGETS.map(id => ({ id, on: true })),
     routine: [],
-    mistakes: fr ? [
-      { tag: 'Sans plan', meaning: 'Entrée sans savoir où sortir.' }, { tag: 'Revenge', meaning: 'Nouvelle entrée pour récupérer la perte précédente.' },
-      { tag: 'Surtrading', meaning: 'Continuer au-delà de ta limite, en cherchant quelque chose à faire.' }, { tag: 'SL déplacé', meaning: 'Stop élargi pour éviter de prendre la perte.' },
-      { tag: 'Trop gros', meaning: 'Position plus grosse que ta règle ne le permet.' }, { tag: 'FOMO', meaning: 'Entrée parce que le prix partait sans toi.' },
-      { tag: 'Sortie hâtive', meaning: 'Sortie avant l’objectif sans raison prévue.' }, { tag: 'Entrée tardive', meaning: 'Entrée après le bon niveau, avec un mauvais ratio.' },
-    ] : [
-      { tag: 'No plan', meaning: 'You entered without knowing where you would exit.' }, { tag: 'Revenge', meaning: 'You re-entered to win back the last loss.' },
-      { tag: 'Overtrading', meaning: 'You kept going past your limit, looking for something to do.' }, { tag: 'Moved SL', meaning: 'You widened the stop to avoid taking the loss.' },
-      { tag: 'Oversize', meaning: 'The position was bigger than your rule allows.' }, { tag: 'FOMO', meaning: 'You entered because price was leaving without you.' },
-      { tag: 'Early exit', meaning: 'You closed before target with no planned reason.' }, { tag: 'Late entry', meaning: 'You entered past your level, at a poor ratio.' },
+    mistakes: [
+      { tag: L('No plan', 'Sans plan'), meaning: L('You entered without knowing where you would exit.', 'Entrée sans savoir où sortir.') },
+      { tag: L('Revenge', 'Revenge'), meaning: L('You re-entered to win back the last loss.', 'Nouvelle entrée pour récupérer la perte précédente.') },
+      { tag: L('Overtrading', 'Surtrading'), meaning: L('You kept going past your limit, looking for something to do.', 'Continuer au-delà de ta limite, en cherchant quelque chose à faire.') },
+      { tag: L('Moved SL', 'SL déplacé'), meaning: L('You widened the stop to avoid taking the loss.', 'Stop élargi pour éviter de prendre la perte.') },
+      { tag: L('Oversize', 'Trop gros'), meaning: L('The position was bigger than your rule allows.', 'Position plus grosse que ta règle ne le permet.') },
+      { tag: L('FOMO', 'FOMO'), meaning: L('You entered because price was leaving without you.', 'Entrée parce que le prix partait sans toi.') },
+      { tag: L('Early exit', 'Sortie hâtive'), meaning: L('You closed before target with no planned reason.', 'Sortie avant l’objectif sans raison prévue.') },
+      { tag: L('Late entry', 'Entrée tardive'), meaning: L('You entered past your level, at a poor ratio.', 'Entrée après le bon niveau, avec un mauvais ratio.') },
     ],
-    rules: fr ? ['Tendance du timeframe supérieur identifiée', 'Setup présent dans mon playbook', 'Stop placé sur un niveau logique', 'Ratio d’au moins 1:2', 'Aucune annonce majeure dans les 30 minutes']
-      : ['Higher-timeframe trend identified', 'Setup is in my playbook', 'Stop sits on a logical level', 'Ratio of at least 1:2', 'No major news within 30 minutes'],
+    rules: [L('Higher-timeframe trend identified', 'Tendance du timeframe supérieur identifiée'), L('Setup is in my playbook', 'Setup présent dans mon playbook'), L('Stop sits on a logical level', 'Stop placé sur un niveau logique'), L('Ratio of at least 1:2', 'Ratio d’au moins 1:2'), L('No major news within 30 minutes', 'Aucune annonce majeure dans les 30 minutes')],
     pairs: DEFAULT_PAIRS, motion: 'full',
     reminders: { routine: { on: true, time: '08:00', days: [1, 2, 3, 4, 5] }, news: { on: true, minutes: 15, medium: false, mine: true }, review: { on: true, time: '18:00', day: 5 } },
   }

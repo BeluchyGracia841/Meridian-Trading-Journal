@@ -1,3 +1,4 @@
+import { dateFmt } from '../lib/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AlarmClock, Bell, X } from 'lucide-react'
@@ -54,6 +55,6 @@ export function NextNews() {
   const { settings, t, fmtDate, locale } = useApp(), { events } = useNews(), now = useNow(), e = events.find(x => x.at > now && relevant(x, settings))
   if (!e) return null
   const min = Math.round((e.at - now) / 60000), soon = min <= 30
-  const when = min < 60 ? `${Math.max(1, min)} min` : min < 24 * 60 ? new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(e.at) : fmtDate(new Date(e.at).toISOString(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+  const when = min < 60 ? `${Math.max(1, min)} min` : min < 24 * 60 ? dateFmt(locale, { hour: '2-digit', minute: '2-digit' }).format(e.at) : fmtDate(new Date(e.at).toISOString(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })
   return <Link to="/news" className={`next ${soon ? 'soon' : ''}`} title={t(`Next major news: ${e.title}`, `Prochaine annonce importante : ${e.title}`)}>{e.currency !== 'ALL' && <b>{e.currency}</b>}<span>{e.title}</span><em>{when}</em></Link>
 }

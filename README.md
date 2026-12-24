@@ -1,6 +1,6 @@
 # Meridian
 
-Journal de trading complet, privé et bilingue (français, anglais). Il fonctionne dans le navigateur, même hors ligne, sans serveur de données.
+Journal de trading complet, privé et en quatre langues (français, anglais, créole haïtien, espagnol). Il fonctionne dans le navigateur, même hors ligne, sans serveur de données.
 
 *A complete, private, bilingual trading journal. Runs in the browser, works offline, no data server. English summary at the end.*
 

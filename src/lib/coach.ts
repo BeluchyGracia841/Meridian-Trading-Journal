@@ -1,3 +1,4 @@
+import { makeT, type Lang } from './i18n'
 import type { CheckIn, CoachReport, MistakeLog, Ritual, RoutineDay, Settings, Trade } from './types'
 import { addDays, closedSorted, computeStats, dayKey, fx, groupBy, mean, parseDay, today, tradeDay, weekday, weekStart, type Stats } from './stats'
 import { detectTilt } from './psych'
@@ -57,7 +58,7 @@ export type CoachInput = ReturnType<typeof coachInput>
 const DAY_FR: Record<string, string> = { Monday: 'lundi', Tuesday: 'mardi', Wednesday: 'mercredi', Thursday: 'jeudi', Friday: 'vendredi', Saturday: 'samedi', Sunday: 'dimanche' }
 /** The built-in analysis: fixed rules on the same figures, computed on the device, free and offline. */
 export function localReport(i: CoachInput, money: (n: number) => string): CoachReport {
-  const fr = i.lang === 'fr', t = (en: string, f: string) => fr ? f : en, s = i.stats, d = i.discipline, MIN = i.period.kind === 'week' ? 3 : 5
+  const t = makeT(i.lang as Lang), s = i.stats, d = i.discipline, MIN = i.period.kind === 'week' ? 3 : 5
   const strengths: string[] = [], weaknesses: string[] = [], actions: string[] = []
   const R = (n: number) => `${fx(n, 2)}R`, solid = (g: CoachInput['markets']) => g.filter(x => x.trades >= MIN)
   const offPct = d.tradesJudged ? Math.round(d.tradesOffPlan / d.tradesJudged * 100) : 0

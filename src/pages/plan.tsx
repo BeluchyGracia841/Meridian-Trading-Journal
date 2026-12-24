@@ -1,3 +1,4 @@
+import { dateFmt } from '../lib/i18n'
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Link } from 'react-router-dom'
 import { BookOpenCheck, Check as Tick, CheckCircle2, CircleAlert, Copy, Download, FileText, FileUp, History, Pencil, Plus, ScanSearch, Trash2 } from 'lucide-react'
@@ -35,7 +36,7 @@ export default function TradingPlanPage() {
 const DAYS = 90
 function PlanView({ plan: p, lead, onEdit, onCopy, onGone }: { plan: TradingPlan; lead: boolean; onEdit: () => void; onCopy: (id: string) => void; onGone: () => void }) {
   const { t, data, db, settings, update, toast, ask, locale, money, profile } = useApp(), risk = riskOf(p, data.tplan, settings), sections = useMemo(() => planSections(p.text), [p.text]), missing = gaps(p, t), blank = emptyLabels(sections), clash = conflicts(p, risk, t), day = today(), session = (s: Session) => name(s, t)
-  const date = (n: number, time?: boolean) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', ...(time ? { timeStyle: 'short' as const } : {}) }).format(n), failed = (e: unknown) => { console.error(e); toast(t('That did not work. Try again.', 'Cela n’a pas marché. Réessaie.')) }
+  const date = (n: number, time?: boolean) => dateFmt(locale, { dateStyle: 'medium', ...(time ? { timeStyle: 'short' as const } : {}) }).format(n), failed = (e: unknown) => { console.error(e); toast(t('That did not work. Try again.', 'Cela n’a pas marché. Réessaie.')) }
   const kept = useMemo(() => adherence(data.trades.filter(x => x.openedAt.slice(0, 10) >= addDays(day, -DAYS)), { plan: p, settings: { ...settings, ...risk }, accounts: data.accounts, trades: data.trades, events: [], t }), [p, data.trades, data.accounts, settings, day]), ok = kept.checked ? kept.ok / kept.checked : 0
   const original = async () => { try { const d = (await db.of('files').get(fileId(p.id)))?.data; if (d && p.file) download(p.file.name, await (await fetch(d)).blob()); else toast(t('The original file is not on this device.', 'Le fichier d’origine n’est pas sur cet appareil.')) } catch (e) { failed(e) } }
   const pdf = async () => { try { download(`${planName(p, t).replace(/[\\/:*?"<>|]/g, '-')}.pdf`, await planPdf(p, risk, { t, owner: profile.name, date: date(savedAt(p)), session })) } catch (e) { failed(e) } }
@@ -118,7 +119,7 @@ function PlanForm({ plan, onDone, onCancel, onDirty }: { plan?: TradingPlan; onD
         {err && <p className="note bad" role="alert">{E[err]}</p>}
         {file && <div className="row between"><span style={{ overflowWrap: 'anywhere' }}>{file.name}</span><span className="row"><Btn kind="quiet" icon={Trash2} aria-label={t('Remove the file, keep the text', 'Retirer le fichier, garder le texte')} onClick={() => { setFile(undefined); setFileData(undefined); setDirty(true) }} /></span></div>}
         <Field label={t('Write or describe your plan', 'Écris ou décris ton plan')}><textarea className="plan-text" value={text} maxLength={100000} onChange={e => { setText(e.target.value); setDirty(true) }} /></Field>
-        <div className="row">{!text.trim() && <Btn onClick={() => { setText(template(settings.lang === 'fr')); setDirty(true) }}>{t('Start from a template', 'Partir d’un modèle')}</Btn>}{text.trim() && <Btn icon={ScanSearch} onClick={() => scan(text)}>{t('Find the rules in my text', 'Repérer les règles dans mon texte')}</Btn>}</div>
+        <div className="row">{!text.trim() && <Btn onClick={() => { setText(template(t)); setDirty(true) }}>{t('Start from a template', 'Partir d’un modèle')}</Btn>}{text.trim() && <Btn icon={ScanSearch} onClick={() => scan(text)}>{t('Find the rules in my text', 'Repérer les règles dans mon texte')}</Btn>}</div>
       </div></Card>
       <Card title={t('Rules the coach checks', 'Règles vérifiées par le coach')}><div className="stack">
         {found && <p className={`note ${found.length ? 'good' : 'warn'}`} role="status"><span>{found.length ? <><strong>{t('Found in your text:', 'Trouvé dans ton texte :')}</strong> {found.join(' · ')}. {t('Check them, then save.', 'Vérifie, puis enregistre.')}</> : t('No rule was recognised. Fill in the fields yourself.', 'Aucune règle reconnue. Remplis les champs toi-même.')}</span></p>}
@@ -132,7 +133,7 @@ function PlanForm({ plan, onDone, onCancel, onDirty }: { plan?: TradingPlan; onD
           <Field label={t('Trading from', 'Trading à partir de')}><input type="time" value={rules.from ?? ''} onChange={e => set({ from: e.target.value || undefined })} /></Field>
           <Field label={t('Until', 'Jusqu’à')}><input type="time" value={rules.to ?? ''} onChange={e => set({ to: e.target.value || undefined })} /></Field>
         </div>
-        <div className="field"><span>Sessions</span><div className="chips">{SESSIONS.map(s => <button key={s} type="button" aria-pressed={rules.sessions.includes(s)} onClick={() => set({ sessions: toggle(rules.sessions, s) })}>{name(s, t)}</button>)}</div></div>
+        <div className="field"><span>{t('Sessions', 'Sessions')}</span><div className="chips">{SESSIONS.map(s => <button key={s} type="button" aria-pressed={rules.sessions.includes(s)} onClick={() => set({ sessions: toggle(rules.sessions, s) })}>{name(s, t)}</button>)}</div></div>
         <div className="field"><span>{t('Markets', 'Marchés')}</span><div className="chips">{[...new Set([...settings.pairs, ...rules.pairs])].map(p => <button key={p} type="button" aria-pressed={rules.pairs.includes(p)} onClick={() => set({ pairs: toggle(rules.pairs, p) })}>{p}</button>)}</div></div>
         <form className="row" onSubmit={e => { e.preventDefault(); const p = pair.trim().toUpperCase(); if (p && !rules.pairs.includes(p)) set({ pairs: [...rules.pairs, p] }); setPair('') }}><input style={{ maxWidth: 170 }} aria-label={t('Another market', 'Autre marché')} placeholder={t('Another market', 'Autre marché')} value={pair} onChange={e => setPair(e.target.value)} /><Btn type="submit">{t('Add', 'Ajouter')}</Btn></form>
         <p className="muted small">{t('An empty field means no limit. For the risk and the daily loss, your current settings are used.', 'Un champ vide veut dire aucune limite. Pour le risque et la perte du jour, tes réglages actuels sont gardés.')}</p>

@@ -1,3 +1,4 @@
+import { dateFmt } from './i18n'
 import type { Account, Payout, Settings, Trade } from './types'
 import { NEWS_DEFAULT, type Line } from './advisor'
 import { currenciesOf, type NewsEvent } from './news'
@@ -30,7 +31,7 @@ export function propAdvice(a: Account, c: CoachCtx): Line[] {
       if (after <= Math.max(0, p.risk * 3)) add('bad', `Do not withdraw everything: only ${money(Math.max(0, after))} would separate you from losing the account. Leave a cushion.`, `Ne retire pas tout : il ne resterait que ${money(Math.max(0, after))} avant de perdre le compte. Laisse un coussin.`)
       else add('good', `If you withdraw all the profit, you keep ${money(after)} of room before losing the account.`, `Si tu retires tout le profit, tu gardes ${money(after)} de marge avant de perdre le compte.`)
     }
-    if (p.payoutDay && p.payoutDay > day && p.available > 0) add('warn', `Next payout on ${parseDay(p.payoutDay).toLocaleDateString('en-US', { day: 'numeric', month: 'long' })}. Protect what you have earned until then.`, `Prochain retrait le ${parseDay(p.payoutDay).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}. Protège ce que tu as gagné d’ici là.`)
+    if (p.payoutDay && p.payoutDay > day && p.available > 0) add('warn', `Next payout on ${dateFmt(t('en-US', 'fr-FR'), { day: 'numeric', month: 'long' }).format(parseDay(p.payoutDay))}. Protect what you have earned until then.`, `Prochain retrait le ${dateFmt(t('en-US', 'fr-FR'), { day: 'numeric', month: 'long' }).format(parseDay(p.payoutDay))}. Protège ce que tu as gagné d’ici là.`)
   } else if (s.state !== 'passed' && !s.targetHit && p.risk > 0) {
     const wins = mine.map(rOf).filter((x): x is number => (x ?? 0) > 0), w = wins.length >= 3 ? mean(wins) : 2, n = Math.ceil(p.missing / (p.risk * w))
     add('good', `${money(p.missing)} to go: about ${n} winning trade${n > 1 ? 's' : ''} at ${fx(w, 1)}R${wins.length >= 3 ? ', your average win' : ''}, beyond your losses.`, `Il manque ${money(p.missing)} : environ ${n} trade${n > 1 ? 's' : ''} gagnant${n > 1 ? 's' : ''} à ${fx(w, 1)}R${wins.length >= 3 ? ', ton gain moyen' : ''}, en plus de compenser tes pertes.`)
@@ -68,7 +69,7 @@ export function propReview(a: Account, trades: Trade[], c: Pick<CoachCtx, 't' | 
   if (ses && ses.net < 0) { const n = ses.key === 'Off-hours' ? t('off-hours', 'hors session') : ses.key; add('warn', `Your weakest session is ${n}: ${money(ses.net)} over ${ses.n} trades.`, `Ta session la plus faible est ${n} : ${money(ses.net)} sur ${ses.n} trades.`) }
   const wd = groupBy(ts, x => String(parseDay(x.openedAt).getDay())).filter(g => g.n >= 4).at(-1)
   // 4 January 2026 is a Sunday.
-  if (wd && wd.net < 0) { const n = (l: string) => new Date(2026, 0, 4 + Number(wd.key)).toLocaleDateString(l, { weekday: 'long' }); add('warn', `${n('en-US')} is your weakest day: ${money(wd.net)} over ${wd.n} trades. Cut your size that day.`, `Le ${n('fr-FR')} est ton jour le plus faible : ${money(wd.net)} sur ${wd.n} trades. Réduis ta taille ce jour-là.`) }
+  if (wd && wd.net < 0) { const n = dateFmt(t('en-US', 'fr-FR'), { weekday: 'long' }).format(new Date(2026, 0, 4 + Number(wd.key))); add('warn', `${n} is your weakest day: ${money(wd.net)} over ${wd.n} trades. Cut your size that day.`, `Le ${n} est ton jour le plus faible : ${money(wd.net)} sur ${wd.n} trades. Réduis ta taille ce jour-là.`) }
   if (s.wins >= 3 && s.losses >= 3 && s.avgWin < -s.avgLoss) add('warn', `Your average win (${money(s.avgWin)}) is smaller than your average loss (${money(-s.avgLoss)}).`, `Ton gain moyen (${money(s.avgWin)}) est plus petit que ta perte moyenne (${money(-s.avgLoss)}).`)
   if (best && best.net > 0) add('good', `${best.key} works best here: ${money(best.net)} over ${best.n} trades.`, `${best.key} te réussit le mieux ici : ${money(best.net)} sur ${best.n} trades.`)
   if (!news && !lots && !held && !hit && s.n >= 3) add('good', `No breach of the firm’s rules found over ${s.n} trades.`, `Aucune infraction aux règles de la firme repérée sur ${s.n} trades.`)
