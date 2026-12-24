@@ -1,8 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
-import { AlertTriangle, Bell, BookOpen, Bot, Brain, Calculator, CalendarDays, CalendarRange, ChartNoAxesCombined, ChevronDown, CircleUser, ClipboardList, Copy, Crosshair, ExternalLink, Eye, EyeOff, FileText, FlaskConical, GraduationCap, HandCoins, Images, LayoutDashboard, ListChecks, LogOut, Menu, Newspaper, NotebookPen, Plus, RefreshCw, ScrollText, Search, Settings, ShieldCheck, Trophy, Wallet, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, Bell, BookOpen, Bot, Brain, Calculator, CalendarDays, CalendarRange, ChartNoAxesCombined, ChevronDown, CircleUser, ClipboardList, Copy, Crosshair, ExternalLink, Eye, EyeOff, FileText, FlaskConical, GraduationCap, HandCoins, HardDrive, Images, LayoutDashboard, ListChecks, LogOut, Menu, Newspaper, NotebookPen, Plus, ScrollText, Search, Settings, ShieldCheck, Trophy, Wallet, type LucideIcon } from 'lucide-react'
 import { useApp, type T } from '../lib/app'
-import { useLeave } from '../lib/leave'
 import { lossOn } from '../lib/risk'
 import { today } from '../lib/stats'
 import { Btn, Modal } from './kit'
@@ -19,7 +18,7 @@ export const families = (t: T): { name: string; items: Item[] }[] => [
   { name: t('Trader development', 'Développement du trader'), items: [['/plan', t('My trading plan', 'Mon plan de trading'), ScrollText], ['/coach', 'Coach', Bot], ['/psychology', t('Psychology', 'Psychologie'), Brain], ['/mistakes', t('Mistake tracker', 'Suivi des erreurs'), Crosshair], ['/routine', 'Routine', ListChecks], ['/reminders', t('Reminders', 'Rappels'), Bell], ['/weekly', t('Weekly review', 'Bilan de semaine'), CalendarRange], ['/monthly', t('Monthly review', 'Bilan du mois'), CalendarDays]] },
   { name: t('Trading laboratory', 'Laboratoire'), items: [['/backtesting', 'Backtesting', FlaskConical], ['/strategies', t('Strategies', 'Stratégies'), BookOpen], ['/education', t('Education', 'Formation'), GraduationCap], ['/gallery', t('Screenshot gallery', 'Galerie de captures'), Images]] },
   { name: t('Reports & insights', 'Rapports'), items: [['/reports', t('Reports and exports', 'Rapports et exports'), FileText]] },
-  { name: t('User & system', 'Utilisateur et système'), items: [['/profile', t('Profile', 'Profil'), CircleUser], ['/sync', t('Sync and backup', 'Synchro et sauvegarde'), RefreshCw], ['/settings', t('Settings', 'Réglages'), Settings]] },
+  { name: t('User & system', 'Utilisateur et système'), items: [['/profile', t('Profile', 'Profil'), CircleUser], ['/sync', t('Backup', 'Sauvegarde'), HardDrive], ['/settings', t('Settings', 'Réglages'), Settings]] },
 ]
 export const Logo = ({ size = 24 }: { size?: number }) => <svg width={size} height={size} viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" aria-hidden><circle cx="32" cy="32" r="25" /><path d="M32 2v60M32 7c-17 13-17 37 0 50" /></svg>
 
@@ -43,8 +42,8 @@ function Palette({ close }: { close: () => void }) {
 }
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const app = useApp(), { t, data, settings, update, accountId, setAccountId, editTrade, editing, prompt, toastMsg, sync, profile, money } = app
-  const leave = useLeave(), [open, setOpen] = useState(false), [pal, setPal] = useState(false), loc = useLocation(), fam = useMemo(() => families(t), [settings.lang])
+  const app = useApp(), { t, data, settings, update, accountId, setAccountId, editTrade, editing, prompt, toastMsg, profile, money } = app
+  const [open, setOpen] = useState(false), [pal, setPal] = useState(false), loc = useLocation(), fam = useMemo(() => families(t), [settings.lang])
   useEffect(() => { setOpen(false); scrollTo(0, 0); app.closeEditor() }, [loc.pathname])
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
@@ -56,16 +55,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
   // Cards in a gallery lean towards the pointer.
   const lean = (e: React.PointerEvent) => { const c = (e.target as HTMLElement).closest<HTMLElement>('.auto>.card,.shot'); if (!c || e.pointerType !== 'mouse') return; const b = c.getBoundingClientRect(); c.style.setProperty('--rx', String((e.clientX - b.left) / b.width - .5)); c.style.setProperty('--ry', String((e.clientY - b.top) / b.height - .5)) }
   const stop = data.accounts.filter(a => !a.archived && (accountId === 'all' || a.id === accountId)).map(a => ({ a, lost: lossOn(data.trades.filter(x => x.accountId === a.id), today()), limit: a.balance * (a.prop?.dailyLossPct || settings.dailyLossPct) / 100 })).find(x => x.limit > 0 && x.lost >= x.limit)
-  const syncLabel = { local: t('On this device', 'Sur cet appareil'), idle: t('Synced', 'Synchronisé'), syncing: t('Syncing', 'Synchronisation'), offline: t('Offline', 'Hors ligne'), error: t('Sync failed', 'Échec de synchro'), 'signed-out': t('Sign in again', 'Reconnecte-toi') }[sync]
   return <div className="shell">
     {open && <button className="scrim" aria-label={t('Close menu', 'Fermer le menu')} onClick={() => setOpen(false)} />}
     <aside className={`side ${open ? 'open' : ''}`}><Link to="/" className="brand"><Logo />Meridian</Link><Btn kind="primary" icon={Plus} onClick={() => editTrade()}>{t('Add a trade', 'Ajouter un trade')}</Btn>
       <nav aria-label={t('Main', 'Principale')}>{fam.map(f => <details key={f.name} open><summary>{f.name}<ChevronDown size={14} aria-hidden /></summary>{f.items.map(([p, l, I]) => <NavLink key={p} to={p} end className="nav"><I size={17} aria-hidden />{l}</NavLink>)}</details>)}
         <details open><summary>{t('Links', 'Liens')}<ChevronDown size={14} aria-hidden /></summary><a className="nav" href="https://www.tradingview.com/chart/" target="_blank" rel="noreferrer"><ExternalLink size={17} aria-hidden />TradingView</a></details></nav>
-      <div className="whoami"><span title={profile.name}>{profile.name}</span><Btn icon={LogOut} onClick={leave}>{profile.kind === 'cloud' ? t('Sign out', 'Me déconnecter') : t('Switch journal', 'Changer de journal')}</Btn></div></aside>
+      <div className="whoami"><span title={profile.name}>{profile.name}</span><Btn icon={LogOut} onClick={app.signOut}>{profile.pass ? t('Sign out', 'Me déconnecter') : t('Switch journal', 'Changer de journal')}</Btn></div></aside>
     <div className="main"><div className="top"><Btn className="menu" kind="quiet" icon={Menu} aria-label="Menu" onClick={() => setOpen(true)} />
       <button className="search" onClick={() => setPal(true)} aria-label={t('Search', 'Rechercher')}><Search size={16} aria-hidden /><span>{t('Search', 'Rechercher')}</span><kbd>Ctrl K</kbd></button><NextNews /><span className="grow" />
-      <Link to="/sync" title={syncLabel} aria-label={syncLabel} className={`sync ${['error', 'signed-out'].includes(sync) ? 'bad' : sync === 'offline' ? 'warn' : ''}`}><i /><span>{syncLabel}</span></Link>
       <select aria-label={t('Account shown', 'Compte affiché')} value={accountId} onChange={e => setAccountId(e.target.value)}><option value="all">{t('All accounts', 'Tous les comptes')}</option>{data.accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
       <ThemeBtn dark={app.dark} label={app.dark ? t('Switch to light mode', 'Passer en mode clair') : t('Switch to dark mode', 'Passer en mode sombre')} onToggle={app.toggleTheme} />
       <Btn kind="quiet" icon={settings.privacy ? EyeOff : Eye} aria-pressed={settings.privacy} aria-label={t('Hide amounts', 'Masquer les montants')} title={t('Hide amounts', 'Masquer les montants')} onClick={() => update({ privacy: !settings.privacy })} />

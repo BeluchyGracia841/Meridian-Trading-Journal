@@ -21,21 +21,15 @@ export class JournalDB extends Dexie {
 export const uid = () => crypto.randomUUID()
 type Draft<T extends Row> = Omit<T, 'id' | 'updatedAt' | 'dirty' | 'deleted'> & { id?: string }
 
-const listeners = new Set<() => void>()
-export const onLocalChange = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn) } }
-const changed = () => listeners.forEach(f => f())
-
 export async function save<C extends Collection>(db: JournalDB, c: C, rows: Draft<Tables[C]> | Draft<Tables[C]>[]) {
   const list = (Array.isArray(rows) ? rows : [rows]).map(r => ({ ...r, id: r.id ?? uid(), updatedAt: Date.now(), dirty: 1 }) as unknown as Tables[C])
   await db.of(c).bulkPut(list)
-  changed()
   return list
 }
 /** Keeps a tombstone so the deletion reaches the user's other devices. */
 export async function remove(db: JournalDB, c: Collection, ids: string | string[]) {
   const list = Array.isArray(ids) ? ids : [ids]
   await db.of(c).bulkPut(list.map(id => ({ id, updatedAt: Date.now(), dirty: 1, deleted: 1 }) as any))
-  changed()
 }
 export async function removeTrades(db: JournalDB, ids: string[]) {
   const shots = await db.of('shots').where('tradeId').anyOf(ids).primaryKeys()
@@ -92,12 +86,11 @@ export async function importBackup(db: JournalDB, raw: unknown) {
       n += ok.length
     }
   })
-  changed()
   return n
 }
 
 /* ---------- Profiles ---------- */
-export interface Profile { id: string; name: string; kind: 'local' | 'demo' | 'cloud' }
+export interface Profile { id: string; name: string; kind: 'local' | 'demo'; /** Salted fingerprints, set by lib/account. */ pass?: string; recovery?: string }
 const PK = 'meridian.profiles', CK = 'meridian.current'
 export const getProfiles = (): Profile[] => { try { return JSON.parse(localStorage.getItem(PK) ?? '[]') } catch { return [] } }
 export const setProfiles = (p: Profile[]) => localStorage.setItem(PK, JSON.stringify(p))

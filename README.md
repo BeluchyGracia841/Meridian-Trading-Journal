@@ -1,8 +1,8 @@
 # Meridian
 
-Journal de trading complet, privé et bilingue (français, anglais). Il fonctionne dans le navigateur, hors ligne, et peut se synchroniser entre appareils.
+Journal de trading complet, privé et bilingue (français, anglais). Il fonctionne dans le navigateur, même hors ligne, sans serveur de données.
 
-*A complete, private, bilingual trading journal. Runs in the browser, works offline, optional cloud sync. English summary at the end.*
+*A complete, private, bilingual trading journal. Runs in the browser, works offline, no data server. English summary at the end.*
 
 ## Fonctionnalités
 
@@ -13,7 +13,7 @@ Journal de trading complet, privé et bilingue (français, anglais). Il fonction
 | Développement du trader | Plan de trading (texte, Word, PDF), coach gratuit, psychologie, suivi des erreurs, routine, rappels, bilans de semaine et du mois |
 | Laboratoire | Backtesting (replay et test de règles), stratégies, formation, galerie de captures |
 | Rapports | PDF, Excel, CSV, impression |
-| Utilisateur et système | Profils, compte en ligne, synchronisation, hors ligne, sauvegarde, personnalisation |
+| Utilisateur et système | Comptes avec mot de passe, hors ligne, sauvegarde, personnalisation |
 
 Chaque page a son décor 3D animé. Réglages permet de le figer ou de le couper. Le bouton soleil ou lune change de thème.
 
@@ -36,23 +36,11 @@ npm run dev
 2. Sur [vercel.com/new](https://vercel.com/new), importe le dépôt. Les réglages sont déjà dans `vercel.json`.
 3. Clique sur Deploy. Toute personne qui a le lien peut alors créer son journal.
 
-Sans autre réglage, chaque visiteur garde ses données dans son propre navigateur.
-
-## Activer les comptes en ligne (facultatif)
-
-Avec une base Postgres, chaque personne crée un compte (nom d'utilisateur et mot de passe) et retrouve son journal sur tous ses appareils.
-
-1. Dans Vercel, ouvre le projet, puis Storage, puis Create Database, et choisis **Neon** (offre gratuite).
-2. Relie la base au projet. Vercel ajoute lui-même `DATABASE_URL`.
-3. Redéploie. Les tables se créent seules à la première inscription.
-
-Les mots de passe et les codes de secours ne sont jamais enregistrés en clair. Comme il n'y a pas d'e-mail, le code de secours affiché à l'inscription est le seul moyen de remplacer un mot de passe oublié. Les journaux sont stockés sans chiffrement de bout en bout : le propriétaire de la base peut techniquement les lire. Chaque compte dispose de 60 Mo.
-
-En local, `MERIDIAN_LOCAL_DB=1 npm run dev` active les comptes avec une base temporaire.
+Il n'y a rien d'autre à régler : chaque personne crée son compte (nom d'utilisateur et mot de passe) et ses données restent dans son propre navigateur.
 
 ## Le coach et le plan de trading
 
-- **Mon plan de trading** : écris ton plan, ou importe un fichier Word (.docx) ou PDF de 3 Mo au plus. L'app repère les règles courantes (risque, trades par jour, ratio, horaires, marchés, annonces) et te les fait vérifier. Un PDF scanné, sans texte, n'est pas lisible.
+- **Mon plan de trading** : écris ton plan, ou importe un fichier Word (.docx) ou PDF de 4 Mo au plus. L'app repère les règles courantes (risque, trades par jour, ratio, horaires, marchés, annonces) et te les fait vérifier. Un PDF scanné, sans texte, n'est pas lisible.
 - **Le coach** compare tes trades à ce plan, suit tes erreurs courantes, tient compte des annonces majeures et te conseille pendant la saisie d'un trade.
 
 Le coach applique des règles fixes sur l'appareil. Il est gratuit, fonctionne sans clé et n'envoie rien. Ce n'est pas une IA générative : il ne comprend pas le texte libre au-delà des règles repérées.
@@ -66,8 +54,10 @@ Le coach applique des règles fixes sur l'appareil. Il est gratuit, fonctionne s
 
 ## À savoir
 
-- Un journal local n'a pas de mot de passe. Toute personne qui utilise le même navigateur peut l'ouvrir.
-- Effacer les données du navigateur efface un journal local. Télécharge une sauvegarde régulièrement.
+- Un compte existe seulement dans le navigateur où il a été créé. Pour changer d'appareil, télécharge une sauvegarde et restaure-la là-bas.
+- Effacer les données du navigateur efface le journal. Télécharge une sauvegarde régulièrement.
+- Le mot de passe verrouille l'écran d'accueil. Il ne chiffre pas les données : une personne experte ayant accès à l'appareil pourrait les lire.
+- Le code de secours affiché à l'inscription est le seul moyen de remplacer un mot de passe oublié.
 - Les règles prop firm sont calculées sur les trades clôturés. Le tableau de bord de ta firme fait foi.
 - Meridian n'envoie aucun ordre et ne donne aucun conseil financier.
 - Les montants ne sont pas convertis entre devises.
@@ -75,15 +65,15 @@ Le coach applique des règles fixes sur l'appareil. Il est gratuit, fonctionne s
 ## Code
 
 ```
-src/lib      données, statistiques, risque, backtest, synchronisation (sans interface)
+src/lib      données, statistiques, risque, backtest, comptes (sans interface)
 src/ui       composants, graphiques, éditeur de trade, navigation
 src/pages    un fichier par famille
-api          fonctions serveur : annonces économiques, comptes et synchronisation
-tests        calculs, exports, synchronisation sur un vrai Postgres
+api          fonction serveur : annonces économiques
+tests        calculs, exports, comptes, sauvegarde
 ```
 
-React, TypeScript, Vite, Dexie (IndexedDB), Neon Postgres, Three.js, Lightweight Charts™ de [TradingView](https://www.tradingview.com/).
+React, TypeScript, Vite, Dexie (IndexedDB), Three.js, Lightweight Charts™ de [TradingView](https://www.tradingview.com/).
 
 ## English
 
-Requires Node.js 22+. Run `npm install` then `npm run dev`. To publish, import the repository at vercel.com/new. Data stays in each visitor's browser unless you connect a Neon Postgres database in Vercel (Storage), which sets `DATABASE_URL` and turns on accounts with a username and password. The coach is free and rule-based, and runs on the device: it checks trades against the plan you write or import (.docx, PDF).
+Requires Node.js 22+. Run `npm install` then `npm run dev`. To publish, import the repository at vercel.com/new. Data stays in each visitor's browser. Accounts (username and password) live in that browser too; use a backup file to move to another device. The coach is free and rule-based, and runs on the device: it checks trades against the plan you write or import (.docx, PDF).

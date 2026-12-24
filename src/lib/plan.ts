@@ -3,7 +3,7 @@ import type { PlanRules, Session } from './types'
 
 /* ---------- Reading a file: everything happens on the device ---------- */
 export type PlanFileError = 'too-big' | 'old-word' | 'password' | 'no-text' | 'unsupported' | 'unreadable'
-export const MAX_FILE = 3 * 1024 * 1024
+export const MAX_FILE = 4 * 1024 * 1024
 const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
 const decode = (s: string) => s.replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, e: string) => e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : entities[e] ?? m)
 const tidy = (s: string) => s.replace(/\r/g, '').replace(/[\u00a0\u202f]/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()

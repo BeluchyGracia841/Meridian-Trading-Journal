@@ -1,13 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { COLLECTIONS, type Settings, type Tables, type Trade } from './types'
-import { defaultSettings, JournalDB, onLocalChange, save, type Profile } from './db'
-import { AccountError, accountRemote } from './account'
-import { syncOnce } from './sync'
+import { defaultSettings, JournalDB, save, type Profile } from './db'
 
 type Data = { [K in Exclude<keyof Tables, 'settings' | 'shots' | 'files'>]: Tables[K][] }
 export type T = (en: string, fr: string) => string
-export type SyncState = 'local' | 'idle' | 'syncing' | 'offline' | 'error' | 'signed-out'
 interface Ctx {
   db: JournalDB; profile: Profile; data: Data; settings: Settings; t: T; locale: string
   /** Trades for the account chosen in the top bar. */
@@ -19,7 +16,7 @@ interface Ctx {
   ask: (title: string, body: string, action: string) => Promise<boolean>
   editTrade: (t?: Partial<Trade>) => void; editing: Partial<Trade> | null; closeEditor: () => void
   pausing: boolean; setPausing: (v: boolean) => void; dark: boolean; toggleTheme: () => void
-  sync: SyncState; syncNow: () => Promise<void>; signOut: () => void
+  signOut: () => void
   prompt: { title: string; body: string; action: string; done: (v: boolean) => void } | null
 }
 const C = createContext<Ctx>(null!)
@@ -62,7 +59,7 @@ export function AppProvider({ profile, onExit, children }: { profile: Profile; o
   const [sysDark, setSysDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches), dark = settings.theme === 'dark' || (settings.theme === 'system' && sysDark)
   const latest = useRef(settings); latest.current = settings
   const [accountId, setAccountId] = useState('all'), [toastMsg, setToast] = useState(''), [editing, setEditing] = useState<Partial<Trade> | null>(null)
-  const [pausing, setPausing] = useState(false), [prompt, setPrompt] = useState<Ctx['prompt']>(null), [sync, setSync] = useState<SyncState>(profile.kind === 'cloud' ? 'idle' : 'local')
+  const [pausing, setPausing] = useState(false), [prompt, setPrompt] = useState<Ctx['prompt']>(null)
 
   // Before paint, and before the 3D scene reads the colours.
   useLayoutEffect(() => {
@@ -72,30 +69,6 @@ export function AppProvider({ profile, onExit, children }: { profile: Profile; o
     m.addEventListener('change', f); return () => m.removeEventListener('change', f)
   }, [settings, all])
   useEffect(() => { if (!toastMsg) return; const h = setTimeout(() => setToast(''), 3500); return () => clearTimeout(h) }, [toastMsg])
-
-  const running = useRef<Promise<void>>(null), again = useRef(false)
-  const syncNow = useCallback(async () => {
-    if (profile.kind !== 'cloud') return
-    if (!navigator.onLine) return setSync('offline')
-    if (running.current) { again.current = true; return running.current }
-    setSync('syncing')
-    running.current = (async () => {
-      try { do { again.current = false; await syncOnce(db, accountRemote(profile.id)) } while (again.current); setSync('idle') }
-      catch (e) { const code = e instanceof AccountError ? e.code : ''; if (code !== 'signed-out' && code !== 'offline') console.error('Sync failed', e); setSync(code === 'signed-out' ? code : code === 'offline' || !navigator.onLine ? 'offline' : 'error') }
-      finally { running.current = null }
-    })()
-    return running.current
-  }, [db, profile])
-  useEffect(() => {
-    if (profile.kind !== 'cloud') return
-    let h: ReturnType<typeof setTimeout>
-    const soon = () => { clearTimeout(h); h = setTimeout(syncNow, 1500) }
-    const off = () => setSync('offline')
-    syncNow()
-    const un = onLocalChange(soon), iv = setInterval(syncNow, 60000)
-    addEventListener('online', syncNow); addEventListener('offline', off); addEventListener('focus', soon)
-    return () => { un(); clearTimeout(h); clearInterval(iv); removeEventListener('online', syncNow); removeEventListener('offline', off); removeEventListener('focus', soon) }
-  }, [profile.kind, syncNow])
 
   const update = useCallback((p: Partial<Settings>) => { const next = { ...latest.current, ...p }; latest.current = next; void save(db, 'settings', next) }, [db])
   const ask = useCallback((title: string, body: string, action: string) => new Promise<boolean>(res => setPrompt({ title, body, action, done: v => { setPrompt(null); res(v) } })), [])
@@ -114,7 +87,7 @@ export function AppProvider({ profile, onExit, children }: { profile: Profile; o
     money, fmtDate: (s, o) => new Intl.DateTimeFormat(locale, o ?? { day: 'numeric', month: 'short' }).format(new Date(s.length === 10 ? s + 'T00:00' : s)),
     update, toast: setToast, toastMsg, ask, editing, editTrade: x => setEditing(x ?? {}), closeEditor: () => setEditing(null),
     pausing, setPausing, dark, toggleTheme: () => { const theme = dark ? 'light' as const : 'dark' as const; applyTheme({ ...settings, theme }); update({ theme }) },
-    sync, syncNow, signOut: onExit, prompt,
+    signOut: onExit, prompt,
   }
   return <C.Provider value={value}>{children}</C.Provider>
 }
