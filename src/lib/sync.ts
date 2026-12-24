@@ -42,10 +42,10 @@ export async function syncOnce(db: JournalDB, remote: Remote) {
       pushed += batch.length
     }
   }
-  const LIMIT = 100
+  let limit = 100
   let since = (await db.meta.get('cursor'))?.value ?? '1970-01-01T00:00:00Z'
   for (;;) {
-    const rows = await remote.pull(since, LIMIT)
+    const rows = await remote.pull(since, limit)
     for (const r of rows) {
       if (!COLLECTIONS.includes(r.collection as Collection)) continue
       const t = db.of(r.collection as Collection), cur = await t.get(r.id)
@@ -53,8 +53,11 @@ export async function syncOnce(db: JournalDB, remote: Remote) {
       await t.put({ ...r.data, id: r.id, updatedAt: Number(r.updated_at), dirty: 0, ...(r.deleted ? { deleted: 1 } : {}) } as any)
       pulled++
     }
-    if (rows.length) { since = rows[rows.length - 1].server_at!; await db.meta.put({ key: 'cursor', value: since }) }
-    if (rows.length < LIMIT) break
+    const full = rows.length >= limit, last = rows.at(-1)?.server_at
+    // Rows can share a server time. A full page may stop in the middle of them, so the next one starts again from the time before.
+    const next = full ? rows.findLast(r => r.server_at !== last)?.server_at : last
+    if (next) { since = next; await db.meta.put({ key: 'cursor', value: since }) } else if (full) limit *= 2
+    if (!full) break
   }
   await db.meta.put({ key: 'lastSync', value: String(Date.now()) })
   return { pushed, pulled }

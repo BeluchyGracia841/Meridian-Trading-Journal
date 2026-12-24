@@ -45,6 +45,12 @@ describe('sync against Postgres', () => {
     expect((await all(b, 'trades')).length).toBe((await all(a, 'trades')).length); expect((await all(b, 'shots')).length).toBe((await all(a, 'shots')).length)
   }, 50000)
 })
+it('misses no row when several share a server time at the end of a page', async () => {
+  const rows: RemoteRow[] = Array.from({ length: 350 }, (_, i) => ({ collection: 'lessons', id: `r${i}`, data: lesson(`r${i}`), updated_at: 1, deleted: false, server_at: `2026-01-01T00:00:00.${String(i < 99 ? i : i < 102 ? 99 : i < 320 ? 200 : i).padStart(6, '0')}Z` }))
+  const db = new JournalDB('ties'); let calls = 0
+  await syncOnce(db, { push: async () => {}, pull: async (since, limit) => { if (++calls > 20) throw new Error('endless'); return rows.filter(r => r.server_at! > since).slice(0, limit) } })
+  expect((await all(db, 'lessons')).length).toBe(350)
+})
 it('restores a backup and refuses other files', async () => {
   const a = new JournalDB('g'), b = new JournalDB('h'); await seedDemo(a, 'en'); const file = JSON.parse(JSON.stringify(await exportBackup(a))); await importBackup(b, file)
   expect((await all(b, 'trades')).length).toBe((await all(a, 'trades')).length); await expect(importBackup(b, { foo: 1 })).rejects.toThrow()
