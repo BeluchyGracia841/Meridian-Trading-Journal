@@ -1,4 +1,5 @@
 import { LangSelect } from './LangSelect'
+import { Brand } from './Brand'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
 import { AlertTriangle, Bell, BookOpen, Bot, Brain, Calculator, CalendarDays, CalendarRange, ChartNoAxesCombined, ChevronDown, CircleUser, ClipboardList, Copy, Crosshair, ExternalLink, Eye, EyeOff, FileText, FlaskConical, GraduationCap, HandCoins, HardDrive, Images, LayoutDashboard, ListChecks, LogOut, Menu, Newspaper, NotebookPen, Plus, ScrollText, Search, Settings, ShieldCheck, Trophy, Wallet, type LucideIcon } from 'lucide-react'
@@ -24,7 +25,6 @@ export const families = (t: T): { name: string; items: Item[] }[] => [
   { name: t('Reports & insights', 'Rapports'), items: [['/reports', t('Reports and exports', 'Rapports et exports'), FileText]] },
   { name: t('User & system', 'Utilisateur et système'), items: [['/profile', t('Profile', 'Profil'), CircleUser], ['/sync', t('Backup', 'Sauvegarde'), HardDrive], ['/settings', t('Settings', 'Réglages'), Settings]] },
 ]
-export const Logo = ({ size = 24 }: { size?: number }) => <svg width={size} height={size} viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" aria-hidden><circle cx="32" cy="32" r="25" /><path d="M32 2v60M32 7c-17 13-17 37 0 50" /></svg>
 
 function Palette({ close }: { close: () => void }) {
   const { t, trades, editTrade, update, settings, fmtDate, money, dark, toggleTheme, setPausing } = useApp(), nav = useNavigate(), [q, setQ] = useState(''), [i, setI] = useState(0), ref = useRef<HTMLDialogElement>(null)
@@ -66,7 +66,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const stop = data.accounts.filter(a => !a.archived && (accountId === 'all' || a.id === accountId)).map(a => ({ a, lost: lossOn(data.trades.filter(x => x.accountId === a.id), today()), limit: a.balance * (a.prop?.dailyLossPct || settings.dailyLossPct) / 100 })).find(x => x.limit > 0 && x.lost >= x.limit)
   return <div className="shell">
     {open && <button className="scrim" aria-label={t('Close menu', 'Fermer le menu')} onClick={() => setOpen(false)} />}
-    <aside className={`side ${open ? 'open' : ''}`}><Link to="/" className="brand"><Logo />Meridian</Link><Btn kind="primary" icon={Plus} onClick={() => editTrade()}>{t('Add a trade', 'Ajouter un trade')}</Btn>
+    <aside className={`side ${open ? 'open' : ''}`}><Link to="/" className="brand"><Brand /></Link><Btn kind="primary" icon={Plus} onClick={() => editTrade()}>{t('Add a trade', 'Ajouter un trade')}</Btn>
       <nav aria-label={t('Main', 'Principale')}>{fam.map(f => <details key={f.name} open><summary>{f.name}<ChevronDown size={14} aria-hidden /></summary>{f.items.map(([p, l, I]) => <NavLink key={p} to={p} end className="nav"><I size={17} aria-hidden />{l}</NavLink>)}</details>)}
         <details open><summary>{t('Links', 'Liens')}<ChevronDown size={14} aria-hidden /></summary><a className="nav" href="https://www.tradingview.com/chart/" target="_blank" rel="noreferrer"><ExternalLink size={17} aria-hidden />TradingView</a>{settings.links?.map((l, i) => asUrl(l.url) && <a key={i} className="nav" href={asUrl(l.url)} target="_blank" rel="noreferrer"><ExternalLink size={17} aria-hidden />{l.name}</a>)}</details></nav>
       <div className="whoami"><Link to="/profile" title={profile.name}><Avatar name={profile.name} me={settings.me} size={28} /><span>{profile.name}</span></Link><Btn icon={LogOut} onClick={app.signOut}>{profile.pass ? t('Sign out', 'Me déconnecter') : t('Switch journal', 'Changer de journal')}</Btn></div></aside>

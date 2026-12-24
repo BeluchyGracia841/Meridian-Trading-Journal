@@ -1,11 +1,20 @@
+import type { jsPDF as Pdf } from 'jspdf'
+import { GLOBE, NOON, PEAK, steps, WORD } from './brand'
 import { latin } from './report'
 
 type RGB = [number, number, number]
+/** The logo and the name, drawn as shapes, ending at the given right edge. */
+function signature(doc: Pdf, right: number, top: number) {
+  const trace = (d: string, x: number, y: number, k: number) => { for (const [op, ...n] of steps(d)) { const p = n.map((v, i) => (i % 2 ? y : x) + v * k); if (op === 'M') doc.moveTo(p[0], p[1]); else if (op === 'L') doc.lineTo(p[0], p[1]); else if (op === 'C') doc.curveTo(p[0], p[1], p[2], p[3], p[4], p[5]); else doc.close() } }
+  const k = .27, x = right - 273.7 * k, m = .4, left = x - 70 * m
+  doc.setFillColor(146, 111, 45); trace(GLOBE, left, top - 7, m); doc.fill(); doc.setFillColor(226, 166, 59); trace(PEAK, left, top - 7, m); doc.fill()
+  doc.setLineWidth(5.4 * k); doc.setDrawColor(233, 238, 237); trace(WORD, x, top, k); doc.stroke(); doc.setDrawColor(226, 166, 59); trace(NOON, x, top, k); doc.stroke(); doc.setLineWidth(.2)
+}
 /** Shared look of the PDF reports: dark header, figures, titled tables, numbered pages. */
 export async function pdfDoc(title: string, lines: string[]) {
   const [{ jsPDF }, { default: table }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
   const doc = new jsPDF({ unit: 'pt', format: 'a4' }), W = doc.internal.pageSize.getWidth(), PH = doc.internal.pageSize.getHeight(), M = 42, L = latin, dark: RGB = [21, 32, 35], grey: RGB = [86, 102, 105], ink = (x: RGB) => doc.setTextColor(...x), bold = (on: boolean) => doc.setFont('helvetica', on ? 'bold' : 'normal')
-  doc.setFillColor(15, 21, 23); doc.rect(0, 0, W, 96, 'F'); bold(true); doc.setFontSize(18); ink([233, 238, 237]); doc.text(L(title), M, 44, { maxWidth: W - 2 * M - 70 }); bold(false); doc.setFontSize(10); ink([170, 185, 186]); lines.forEach((l, i) => doc.text(L(l), M, 68 + i * 15)); doc.text('Meridian', W - M, 44, { align: 'right' })
+  doc.setFillColor(15, 21, 23); doc.rect(0, 0, W, 96, 'F'); bold(true); doc.setFontSize(18); ink([233, 238, 237]); doc.text(L(title), M, 44, { maxWidth: W - 2 * M - 120 }); bold(false); doc.setFontSize(10); ink([170, 185, 186]); lines.forEach((l, i) => doc.text(L(l), M, 68 + i * 15)); signature(doc, W - M, 34)
   let y = 124
   const room = (h: number) => { if (y > PH - h) { doc.addPage(); y = 54 } }
   return {

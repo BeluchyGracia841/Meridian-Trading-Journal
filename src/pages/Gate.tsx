@@ -8,7 +8,7 @@ import { seedDemo } from '../lib/demo'
 import { accountMessage, resetPassword, signIn, signUp } from '../lib/account'
 import { RecoveryCode } from '../ui/RecoveryCode'
 import { Btn, Field, Tabs } from '../ui/kit'
-import { Logo } from '../ui/Shell'
+import { Brand } from '../ui/Brand'
 import { Backdrop } from '../ui/Backdrop'
 import { ThemeBtn } from '../ui/Theme'
 
@@ -34,7 +34,7 @@ export function Gate({ onEnter }: { onEnter: (p: Profile) => void }) {
     catch (x) { setMsg(accountMessage(x, t)); setBusy('') }
   }
   const switchTo = (m: typeof mode) => { setMode(m); setMsg(''); setPw('') }
-  return <div className="gate"><section className="gate-art"><Backdrop route="gate" look={String(dark)} motion="full" centred /><div className="brand" style={{ padding: 0 }}><Logo size={30} />Meridian</div>
+  return <div className="gate"><section className="gate-art"><Backdrop route="gate" look={String(dark)} motion="full" centred /><div className="brand" style={{ padding: 0 }}><Brand size={44} /></div>
     <div><h1>{t('Trade the plan. Keep the proof.', 'Suis ton plan. Garde la preuve.')}</h1><p>{t('Your trades, your risk, your routine and your backtests in one private journal. It keeps working without internet.', 'Tes trades, ton risque, ta routine et tes backtests dans un seul journal privé. Il fonctionne aussi sans internet.')}</p></div>
     <Btn icon={Play} onClick={demo} disabled={!!busy} style={{ alignSelf: 'start' }}>{t('Explore the demo', 'Explorer la démo')}</Btn></section>
     <section className="gate-form"><div className="row between"><h2>{fresh ? t('Your recovery code', 'Ton code de secours') : mode === 'up' ? t('Create your journal', 'Crée ton journal') : t('Open your journal', 'Ouvre ton journal')}</h2><div className="row"><ThemeBtn dark={dark} label={dark ? t('Switch to light mode', 'Passer en mode clair') : t('Switch to dark mode', 'Passer en mode sombre')} onToggle={toggle} /><LangSelect value={lang} label={t('Language', 'Langue')} onChange={l => { setLang(l); document.documentElement.lang = l }} /></div></div>

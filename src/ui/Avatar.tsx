@@ -1,3 +1,4 @@
+import { GLOBE, NOON, PEAK, WORD } from '../lib/brand'
 import type { Me } from '../lib/types'
 
 export const AVATAR = ['#E2A63B', '#4CC2C4', '#A79BF5', '#F08FA8', '#7DB4F0', '#8CC97A']
@@ -23,6 +24,6 @@ export async function traderCard(d: CardData): Promise<Blob> {
   x.restore(); x.textAlign = 'left'
   text(d.name, 64, [300, 196], '#E9EEED', 700, W - 380); text(d.line, 34, [300, 250], '#9AABAC', 400, W - 380)
   d.stats.forEach(([l, v], i) => { const X = 80 + (i % 2) * 480, Y = 380 + Math.floor(i / 2) * 190; x.fillStyle = '#1C2529'; x.beginPath(); x.roundRect(X, Y, 440, 160, 22); x.fill(); text(l, 30, [X + 30, Y + 54], '#9AABAC', 400, 380); text(v, 58, [X + 30, Y + 122], '#E9EEED', 700, 380) })
-  text('Meridian', 36, [80, H - 60], d.accent, 700, 300); x.textAlign = 'right'; text(d.foot, 28, [W - 80, H - 60], '#9AABAC', 400, 640)
+  x.save(); x.translate(80, H - 104); x.fillStyle = d.accent; x.globalAlpha = .62; x.fill(new Path2D(GLOBE)); x.globalAlpha = 1; x.fill(new Path2D(PEAK)); x.translate(84, 14); x.scale(.9, .9); x.lineWidth = 5.4; x.strokeStyle = '#E9EEED'; x.stroke(new Path2D(WORD)); x.strokeStyle = d.accent; x.stroke(new Path2D(NOON)); x.restore(); x.textAlign = 'right'; text(d.foot, 28, [W - 80, H - 60], '#9AABAC', 400, 640)
   return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('no-picture')), 'image/png'))
 }

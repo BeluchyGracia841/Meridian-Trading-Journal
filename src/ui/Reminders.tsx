@@ -13,7 +13,7 @@ export const canNotify = () => 'Notification' in window && Notification.permissi
 /** A system notification when allowed. The service worker shows it where it can, as phones require. */
 export async function notify(a: Alert) {
   if (!canNotify()) return
-  const o = { body: a.body, tag: a.id, icon: '/icon.svg', data: a.to }
+  const o = { body: a.body, tag: a.id, icon: '/icon-192.png', data: a.to }
   try { const w = await navigator.serviceWorker?.getRegistration(); if (w?.active) await w.showNotification(a.title, o); else new Notification(a.title, o) } catch (e) { console.warn('Notification not shown', e) }
 }
 

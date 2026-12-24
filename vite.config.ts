@@ -9,9 +9,9 @@ const offline = () => ({
   generateBundle(this: any, _o: unknown, bundle: Record<string, unknown>) {
     // Old browsers only use .woff; skip it, along with source maps.
     const files = Object.keys(bundle).filter(f => !/\.(map|woff)$/.test(f) && f !== 'index.html').map(f => '/' + f)
-    const list = ['/', '/manifest.webmanifest', '/icon.svg', ...files]
+    const list = ['/', '/manifest.webmanifest', '/icon.svg', '/icon-180.png', '/icon-192.png', '/icon-512.png', ...files]
     // The trailing number changes when the worker itself changes.
-    const version = createHash('sha256').update(list.join() + '3').digest('hex').slice(0, 10)
+    const version = createHash('sha256').update(list.join() + '4').digest('hex').slice(0, 10)
     this.emitFile({ type: 'asset', fileName: 'sw.js', source: `const V='meridian-${version}',F=${JSON.stringify(list)};
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('meridian-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));

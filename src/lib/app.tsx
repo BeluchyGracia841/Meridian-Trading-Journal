@@ -1,4 +1,5 @@
 import { isLang, langReady, loadLang, localeOf, makeT, type Lang } from './i18n'
+import { Logo } from '../ui/Brand'
 import { dateFmt } from './i18n'
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -89,7 +90,7 @@ export function AppProvider({ profile, onExit, children }: { profile: Profile; o
   const update = useCallback((p: Partial<Settings>) => { const next = { ...latest.current, ...p }; latest.current = next; void save(db, 'settings', next) }, [db])
   const ask = useCallback((title: string, body: string, action: string) => new Promise<boolean>(res => setPrompt({ title, body, action, done: v => { setPrompt(null); res(v) } })), [])
 
-  if (!all || !words) return <div className="boot" aria-busy="true" />
+  if (!all || !words) return <div className="boot" aria-busy="true"><Logo size={64} /></div>
   const locale = localeOf(words) + (settings.clock ? `-u-hc-h${settings.clock === '24' ? 23 : 12}` : '')
   const money: Ctx['money'] = (n, o) => {
     if (settings.privacy) return '••••'

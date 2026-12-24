@@ -1,3 +1,5 @@
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg"><img src="docs/logo-light.svg" alt="Meridian" width="340"></picture>
+
 # Meridian
 
 Journal de trading complet, privé et en quatre langues (français, anglais, créole haïtien, espagnol). Il fonctionne dans le navigateur, même hors ligne, sans serveur de données.
