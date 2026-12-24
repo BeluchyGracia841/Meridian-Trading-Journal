@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Bell, X } from 'lucide-react'
 import { useApp } from '../lib/app'
 import { loadNews, relevant, useNews, useNow } from '../lib/news'
-import { routineScore } from '../lib/psych'
+import { bookOf, reminders } from '../lib/routine'
 import { dueAlerts, type Alert } from '../lib/reminders'
 import { today, weekStart } from '../lib/stats'
 import { Btn } from './kit'
@@ -24,12 +24,12 @@ export function ReminderHost() {
   useEffect(() => { void loadNews(); const h = setInterval(loadNews, 30 * 60000); return () => clearInterval(h) }, [])
   useEffect(() => { const f = (e: MessageEvent) => { if (typeof e.data?.open === 'string' && e.data.open.startsWith('/')) nav(e.data.open) }; navigator.serviceWorker?.addEventListener('message', f); return () => navigator.serviceWorker?.removeEventListener('message', f) }, [])
   useEffect(() => {
-    const list = dueAlerts(new Date(now), settings, { events, routineDone: routineScore(data.routines.find(r => r.date === today()), settings.routine), reviewSaved: data.reviews.some(r => r.id === `week-${weekStart(today())}`) }, fired.current!)
+    const list = dueAlerts(new Date(now), settings, { events, routines: reminders(bookOf({ ...data, settings })), reviewSaved: data.reviews.some(r => r.id === `week-${weekStart(today())}`) }, fired.current!)
     if (!list.length) return
     list.forEach(a => { fired.current!.add(a.id); void notify(a) })
     try { localStorage.setItem(KEY, JSON.stringify([...fired.current!].slice(-80))) } catch { /* storage full */ }
     setShown(s => [...s, ...list].slice(-3))
-  }, [now, events, settings, data.routines, data.reviews])
+  }, [now, events, settings, data.routines, data.rituals, data.reviews])
   if (!shown.length) return null
   const drop = (id: string) => setShown(s => s.filter(x => x.id !== id))
   return <div className="alerts" role="status">{shown.map(a => <div key={a.id} className="alert"><Bell size={18} aria-hidden /><div><strong>{a.title}</strong><span>{a.body}</span><Link to={a.to} onClick={() => drop(a.id)}>{t('Open', 'Ouvrir')}</Link></div><Btn kind="quiet" icon={X} aria-label={t('Dismiss', 'Fermer')} onClick={() => drop(a.id)} /></div>)}</div>

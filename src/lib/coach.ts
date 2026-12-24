@@ -1,6 +1,7 @@
-import type { CheckIn, CoachReport, MistakeLog, RoutineDay, Settings, Trade } from './types'
+import type { CheckIn, CoachReport, MistakeLog, Ritual, RoutineDay, Settings, Trade } from './types'
 import { addDays, closedSorted, computeStats, dayKey, fx, groupBy, mean, parseDay, today, tradeDay, weekday, weekStart, type Stats } from './stats'
-import { detectTilt, routineScore } from './psych'
+import { detectTilt } from './psych'
+import { bookOf, history } from './routine'
 import { ruleName, ruleTip, type Adherence } from './advisor'
 
 export type PeriodKind = 'week' | 'month' | 'year'
@@ -30,11 +31,11 @@ const r2 = (n: number) => Math.round(n * 100) / 100
 const brief = (s: Stats) => ({ trades: s.n, wins: s.wins, losses: s.losses, breakEven: s.be, net: r2(s.net), winRatePct: Math.round(s.winRate * 100), profitFactor: Number.isFinite(s.profitFactor) ? r2(s.profitFactor) : null, averageR: r2(s.avgR), expectancy: r2(s.expectancy), maxDrawdown: r2(s.maxDD), longestLosingStreak: s.lossStreak })
 const table = (g: ReturnType<typeof groupBy>, n = 6) => (g.length > n ? [...g.slice(0, n / 2), ...g.slice(-n / 2)] : g).map(x => ({ name: x.key, trades: x.n, net: r2(x.net), winRatePct: Math.round(x.winRate * 100), averageR: r2(x.avgR) }))
 
-export interface CoachSource { trades: Trade[]; routines: RoutineDay[]; checkins: CheckIn[]; mistakes: MistakeLog[]; settings: Settings; plan?: Adherence }
+export interface CoachSource { trades: Trade[]; routines: RoutineDay[]; rituals: Ritual[]; checkins: CheckIn[]; mistakes: MistakeLog[]; settings: Settings; plan?: Adherence }
 /** The figures the coach works from. `plan` is only given when a trading plan is saved. */
 export function coachInput(src: CoachSource, p: Period, now = today()) {
   const ts = closedSorted(within(src.trades, p)), inP = (d: string) => d >= p.from && d <= p.to, judged = ts.filter(t => t.followedPlan !== undefined)
-  const tilt = detectTilt(ts), checks = src.checkins.filter(c => inP(c.date)), routine = src.routines.filter(r => inP(r.date))
+  const tilt = detectTilt(ts), checks = src.checkins.filter(c => inP(c.date)), routine = history(bookOf(src), p.from, p.to, now)
   const avg = (k: 'sleep' | 'stress' | 'focus' | 'mood') => r2(mean(checks.map(c => c[k])))
   return {
     lang: src.settings.lang, period: { kind: p.kind, from: p.from, to: p.to, finished: p.to < now }, currency: src.settings.currency,
@@ -46,7 +47,7 @@ export function coachInput(src: CoachSource, p: Period, now = today()) {
     discipline: {
       tradesJudged: judged.length, tradesOffPlan: judged.filter(t => !t.followedPlan).length,
       newTradeSoonAfterLoss: tilt.filter(x => x.kind === 'revenge').length, riskRaisedAfterLoss: tilt.filter(x => x.kind === 'size-up').length, daysWithFiveTradesOrMore: tilt.filter(x => x.kind === 'overload').length,
-      routineDays: routine.length, routineAveragePct: Math.round(mean(routine.map(r => routineScore(r, src.settings.routine))) * 100),
+      routineDays: routine.length, routineAveragePct: Math.round(mean(routine.map(r => r.score)) * 100),
     },
     ...(checks.length ? { checkInsOutOf5: { days: checks.length, sleep: avg('sleep'), stress: avg('stress'), focus: avg('focus'), mood: avg('mood') } } : {}),
   }

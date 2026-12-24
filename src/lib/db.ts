@@ -6,7 +6,7 @@ export class JournalDB extends Dexie {
   constructor(profileId: string) {
     super(`meridian-${profileId}`)
     this.version(1).stores({
-      ...Object.fromEntries(COLLECTIONS.filter(c => !['tplan', 'files', 'expenses'].includes(c)).map(c => [c, 'id, dirty'])),
+      ...Object.fromEntries(COLLECTIONS.filter(c => !['tplan', 'files', 'expenses', 'rituals'].includes(c)).map(c => [c, 'id, dirty'])),
       shots: 'id, dirty, tradeId',
       meta: 'key',
     })
@@ -14,6 +14,7 @@ export class JournalDB extends Dexie {
     // The paid AI comments were replaced by the built-in coach.
     this.version(3).stores({ coach: null, tplan: 'id, dirty', files: 'id, dirty' })
     this.version(4).stores({ expenses: 'id, dirty' })
+    this.version(5).stores({ rituals: 'id, dirty' })
   }
   of<C extends Collection>(c: C) { return this.table(c) as Table<Tables[C], string> }
   get meta() { return this.table('meta') as Table<{ key: string; value: string }, string> }
@@ -49,7 +50,7 @@ export function defaultSettings(lang: 'fr' | 'en'): Settings {
     id: 'main', updatedAt: 0, dirty: 0, lang, theme: 'dark', accent: 'amber', pnlColors: 'classic', density: 'comfortable',
     currency: 'USD', privacy: false, riskPct: 1, dailyLossPct: 3,
     widgets: DEFAULT_WIDGETS.map(id => ({ id, on: true })),
-    routine: fr ? ['Lecture', 'Méditation', 'Actualités éco', 'Analyse', 'Plan relu', 'Prêt mentalement'] : ['Reading', 'Meditation', 'Check news', 'Analysis', 'Plan reviewed', 'Mentally ready'],
+    routine: [],
     mistakes: fr ? [
       { tag: 'Sans plan', meaning: 'Entrée sans savoir où sortir.' }, { tag: 'Revenge', meaning: 'Nouvelle entrée pour récupérer la perte précédente.' },
       { tag: 'Surtrading', meaning: 'Continuer au-delà de ta limite, en cherchant quelque chose à faire.' }, { tag: 'SL déplacé', meaning: 'Stop élargi pour éviter de prendre la perte.' },

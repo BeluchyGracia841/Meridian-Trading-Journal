@@ -47,7 +47,10 @@ export async function seedDemo(db: JournalDB, lang: 'fr' | 'en') {
   }
   await save(db, 'trades', trades as Trade[]); await save(db, 'shots', shots as Shot[])
   const days = Array.from({ length: 45 }, (_, i) => addDays(now, -i)).filter(d => ![0, 6].includes(parseDay(d).getDay()))
-  await save(db, 'routines', days.map(date => ({ id: date, date, done: s.routine.filter(() => r() < 0.82) })))
+  const before = (f ? ['Lecture', 'Méditation', 'Actualités éco', 'Analyse', 'Plan relu', 'Prêt mentalement'] : ['Reading', 'Meditation', 'Check news', 'Analysis', 'Plan reviewed', 'Mentally ready']).map((label, i) => ({ id: `a${i}`, label, minutes: [10, 5, 5, 20, 5, undefined][i] })), after = (f ? ['Noter mes trades', 'Ajouter mes captures', 'Fermer la plateforme'] : ['Log my trades', 'Add my screenshots', 'Close the platform']).map((label, i) => ({ id: `b${i}`, label }))
+  const [r1, r2] = [f ? 'Avant la session' : 'Before the session', f ? 'Après la session' : 'After the session'], since = days.at(-1)!
+  await save(db, 'rituals', [{ id: 'before', name: r1, steps: before, days: [1, 2, 3, 4, 5], time: '08:00', remind: true, since, order: 1 }, { id: 'after', name: r2, steps: after, days: [1, 2, 3, 4, 5], time: '18:00', remind: true, since, order: 2 }])
+  await save(db, 'routines', days.map((date, i) => ({ id: date, date, done: [], log: [{ id: 'before', name: r1, steps: before, done: before.filter(() => r() < 0.82).map(x => x.id) }, ...(i ? [{ id: 'after', name: r2, steps: after, done: after.filter((_, k) => (i + k) % 7).map(x => x.id) }] : [])] })))
   await save(db, 'checkins', days.map(date => ({ id: date, date, sleep: 2 + Math.floor(r() * 4), stress: 1 + Math.floor(r() * 4), focus: 2 + Math.floor(r() * 4), mood: 2 + Math.floor(r() * 4) })))
   await save(db, 'mistakes', days.slice(0, 12).filter(() => r() < 0.5).map(date => ({ date, tag: pick(T) })))
   const wk = addDays(weekStart(now), -7)

@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 
 let n = 0
 const tr = (pnl: number, day: string, p: Partial<Trade> = {}): Trade => ({ id: String(n++), updatedAt: 0, dirty: 0, accountId: 'secret-account', pair: 'EURUSD', direction: 'long', openedAt: `${day}T10:00`, closedAt: `${day}T11:00`, session: 'London', risk: 100, pnl, mistakes: [], ...p })
-const src = (trades: Trade[]): CoachSource => ({ trades, routines: [], checkins: [], mistakes: [], settings: defaultSettings('en') })
+const src = (trades: Trade[]): CoachSource => ({ trades, routines: [], rituals: [], checkins: [], mistakes: [], settings: defaultSettings('en') })
 const money = (x: number) => `$${x}`
 
 describe('coach periods', () => {
@@ -33,7 +33,7 @@ describe('coach figures', () => {
   it('handles an empty period', () => { expect(localReport(coachInput(src([]), p), money)).toMatchObject({ strengths: [], weaknesses: [], actions: [] }) })
 })
 describe('news and reminders', () => {
-  const now = new Date(2026, 2, 4, 9, 0), ev = (min: number, p: Partial<NewsEvent> = {}): NewsEvent => ({ title: 'CPI', currency: 'USD', at: now.getTime() + min * 60000, impact: 'High', forecast: '1%', previous: '', ...p }), s = defaultSettings('en'), none = { events: [], routineDone: 1, reviewSaved: true }
+  const now = new Date(2026, 2, 4, 9, 0), ev = (min: number, p: Partial<NewsEvent> = {}): NewsEvent => ({ title: 'CPI', currency: 'USD', at: now.getTime() + min * 60000, impact: 'High', forecast: '1%', previous: '', ...p }), s = defaultSettings('en'), none = { events: [], routines: [] as any[], reviewSaved: true }
   it('links markets to currencies', () => { expect(currenciesOf('EUR/USD')).toEqual(['USD', 'EUR']); expect(currenciesOf('XAUUSD')).toEqual(['USD']); expect(currenciesOf('GER40')).toEqual(['EUR']); expect(currenciesOf('')).toEqual([]) })
   it('keeps the events that matter', () => { expect(relevant(ev(5), s)).toBe(true); expect(relevant(ev(5, { currency: 'NZD' }), s)).toBe(false); expect(relevant(ev(5, { impact: 'Medium' }), s)).toBe(false) })
   it('groups same-time news, once, and only inside the window', () => {
@@ -41,12 +41,12 @@ describe('news and reminders', () => {
     expect(a).toHaveLength(1); expect(a[0].body).toContain('Core CPI'); expect(dueAlerts(now, s, x, new Set([a[0].id]))).toEqual([])
   })
   it('reminds of the routine at its time, not once done, not on days off', () => {
-    const x = { ...none, routineDone: .5 }, k = (d: Date, y = x) => dueAlerts(d, s, y, new Set()).filter(a => a.kind === 'routine').length
-    expect(k(now)).toBe(1); expect(k(new Date(2026, 2, 4, 7, 59))).toBe(0); expect(k(new Date(2026, 2, 4, 12, 1))).toBe(0); expect(k(now, none)).toBe(0); expect(k(new Date(2026, 2, 7, 9, 0))).toBe(0)
+    const q = { id: 'a', name: 'Matin', time: '08:00', score: .5 }, x = { ...none, routines: [q] }, k = (d: Date, y = x) => dueAlerts(d, s, y, new Set()).filter(a => a.kind === 'routine').length
+    expect(k(now)).toBe(1); expect(k(new Date(2026, 2, 4, 7, 59))).toBe(0); expect(k(new Date(2026, 2, 4, 12, 1))).toBe(0); expect(k(now, { ...none, routines: [{ ...q, score: 1 }] })).toBe(0); expect(k(now, none)).toBe(0)
   })
   it('reminds of the review on its day until saved', () => { const f = new Date(2026, 2, 6, 19, 0); expect(dueAlerts(f, s, { ...none, reviewSaved: false }, new Set())[0].kind).toBe('review'); expect(dueAlerts(f, s, none, new Set())).toEqual([]) })
   it('writes a valid calendar file', () => {
-    const f = toICS(defaultSettings('fr'), [ev(60, { title: 'Très long, titre; é'.repeat(6) }), ev(-60)], now), lines = f.split('\r\n')
+    const f = toICS(defaultSettings('fr'), [ev(60, { title: 'Très long, titre; é'.repeat(6) }), ev(-60)], [{ id: 'a', name: 'Matin', steps: [{ id: 's', label: 'Lire' }], days: [1, 2, 3, 4, 5], time: '08:00', remind: true, since: '2026-01-01', order: 1, updatedAt: 0, dirty: 0 }], now), lines = f.split('\r\n')
     expect(f.match(/BEGIN:VEVENT/g)).toHaveLength(3); expect(f).toContain('DTSTART:20260305T080000'.replace('0305', '0304')); expect(f).toContain('BYDAY=MO,TU,WE,TH,FR'); expect(f).toContain('TRIGGER:-PT15M'); expect(lines.every(l => new TextEncoder().encode(l).length <= 75)).toBe(true)
   })
   it('cleans the feed', () => { expect(cleanEvents([{ title: 'A', country: 'USD', date: '2026-12-21T06:00:00-05:00', impact: 'High', forecast: '', previous: '' }, { title: 'B', date: 'bad', impact: 'High' }])).toEqual([{ title: 'A', currency: 'USD', at: Date.parse('2026-12-21T11:00Z'), impact: 'High', forecast: '', previous: '' }]); expect(() => cleanEvents({})).toThrow() })

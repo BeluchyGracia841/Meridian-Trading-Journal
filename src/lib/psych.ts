@@ -1,4 +1,5 @@
-import type { CheckIn, RoutineDay, Settings, Trade } from './types'
+import { history, type Book } from './routine'
+import type { CheckIn, Trade } from './types'
 import { fx, addDays, closedSorted, closeTime, computeStats, groupBy, mean, outcome, tradeDay, weekday } from './stats'
 
 export type TiltKind = 'revenge' | 'size-up' | 'overload'
@@ -21,15 +22,14 @@ export function detectTilt(trades: Trade[]): Tilt[] {
   return out
 }
 
-export const routineScore = (r: RoutineDay | undefined, tasks: string[]) => tasks.length ? tasks.filter(x => r?.done.includes(x)).length / tasks.length : 0
 /** 40 % plan followed, 40 % trades without mistakes, 20 % routine, over the last 30 days. */
-export function disciplineScore(trades: Trade[], routines: RoutineDay[], s: Settings, day: string) {
+export function disciplineScore(trades: Trade[], book: Book, day: string) {
   const from = addDays(day, -29), ts = closedSorted(trades).filter(t => tradeDay(t) >= from && tradeDay(t) <= day)
-  const judged = ts.filter(t => t.followedPlan !== undefined), rs = routines.filter(r => r.date >= from && r.date <= day)
+  const judged = ts.filter(t => t.followedPlan !== undefined), rs = history(book, from, day, day)
   const parts: [number, number][] = []
   if (judged.length) parts.push([0.4, judged.filter(t => t.followedPlan).length / judged.length])
   if (ts.length) parts.push([0.4, ts.filter(t => !t.mistakes.length).length / ts.length])
-  if (rs.length) parts.push([0.2, mean(rs.map(r => routineScore(r, s.routine)))])
+  if (rs.length) parts.push([0.2, mean(rs.map(r => r.score))])
   const w = parts.reduce((a, [x]) => a + x, 0)
   return w ? Math.round(parts.reduce((a, [x, v]) => a + x * v, 0) / w * 100) : null
 }

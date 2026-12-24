@@ -69,7 +69,7 @@ describe('trade checks', () => {
   it('advises while a trade is typed, and for the day', () => {
     const loss = tr('09:00', -100), five = Array.from({ length: 5 }, () => tr('07:00', -10)), c = ctx({ maxTrades: 3, maxLosses: 9 }, [loss, ...five])
     expect(newTradeHints(tr('10:10', undefined), c, String)).toHaveLength(2); expect(newTradeHints(tr('15:00', undefined), ctx({}, [loss]), String)).toEqual([])
-    const now = new Date(`${D}T09:00`), say = (x: Ctx) => dayBrief(x, [], now, D).map(l => l.text).join(' ')
+    const now = new Date(`${D}T09:00`), say = (x: Ctx) => dayBrief(x, { rituals: [], days: [], old: [] }, now, D).map(l => l.text).join(' ')
     expect(say(ctx({ maxTrades: 3 }, [loss], [ev('14:30')]))).toMatch(/still take 2 of your 3.*14:30 USD CPI/); expect(say(ctx({ maxLosses: 1 }, [loss]))).toContain('says stop'); expect(say(c)).toContain('reached your number')
   })
 })

@@ -4,6 +4,7 @@ import { Bell, BellRing, CalendarPlus, RefreshCw } from 'lucide-react'
 import { useApp } from '../lib/app'
 import { currenciesOf, loadNews, relevant, useNews, useNow, type NewsEvent } from '../lib/news'
 import { toICS } from '../lib/reminders'
+import { byOrder, daysText } from '../lib/routine'
 import { dayKey, today } from '../lib/stats'
 import type { Reminders as R } from '../lib/types'
 import { Btn, Card, Check, cx, download, Empty, Field, Page, Tabs, Tag } from '../ui/kit'
@@ -11,7 +12,7 @@ import { canNotify, notify } from '../ui/Reminders'
 
 const useImpact = () => { const { t } = useApp(); return { High: t('High', 'Fort'), Medium: t('Medium', 'Moyen'), Low: t('Low', 'Faible'), Holiday: t('Bank holiday', 'Jour férié') } }
 function ImpactTag({ e }: { e: NewsEvent }) { const L = useImpact(); return <Tag tone={e.impact === 'High' ? 'loss' : e.impact === 'Medium' ? 'warn' : undefined}>{L[e.impact]}</Tag> }
-export function useICS() { const { settings, toast, t } = useApp(), { events } = useNews(); return () => { download('meridian-rappels.ics', toICS(settings, events), 'text/calendar'); toast(t('Open the file to add it to your calendar', 'Ouvre le fichier pour l’ajouter à ton agenda')) } }
+export function useICS() { const { settings, toast, t, data } = useApp(), { events } = useNews(); return () => { download('meridian-rappels.ics', toICS(settings, events, data.rituals), 'text/calendar'); toast(t('Open the file to add it to your calendar', 'Ouvre le fichier pour l’ajouter à ton agenda')) } }
 
 export function News() {
   const { t, settings, locale } = useApp(), news = useNews(), now = useNow(), ics = useICS()
@@ -33,13 +34,13 @@ export function News() {
 }
 
 export function Reminders() {
-  const { t, settings, update, locale, toast } = useApp(), r = settings.reminders, ics = useICS(), [perm, setPerm] = useState(() => 'Notification' in window ? Notification.permission : 'unsupported')
+  const { t, data, settings, update, locale, toast } = useApp(), r = settings.reminders, timed = byOrder(data.rituals).filter(x => x.remind && x.time && x.days.length && !x.paused), ics = useICS(), [perm, setPerm] = useState(() => 'Notification' in window ? Notification.permission : 'unsupported')
   const set = <K extends keyof R>(k: K, p: Partial<R[K]>) => update({ reminders: { ...r, [k]: { ...r[k], ...p } } })
   const day = (i: number, style: 'short' | 'long') => new Intl.DateTimeFormat(locale, { weekday: style }).format(new Date(2024, 0, 7 + i)), order = [1, 2, 3, 4, 5, 6, 0]
   const test = () => { void notify({ id: 'test', kind: 'routine', title: 'Meridian', body: t('Reminders work on this device.', 'Les rappels fonctionnent sur cet appareil.'), to: '/reminders' }); toast(t('Test sent', 'Test envoyé')) }
   return <Page title={t('Reminders', 'Rappels')} lead={t('Your routine, your review and the news that move your markets.', 'Ta routine, ton bilan et les annonces qui font bouger tes marchés.')}>
     <div className="grid g3">
-      <Card title={t('Routine', 'Routine')} action={<Check checked={r.routine.on} onChange={on => set('routine', { on })}>{t('On', 'Actif')}</Check>}><div className="stack"><Field label={t('Time', 'Heure')}><input type="time" required value={r.routine.time} onChange={e => e.target.value && set('routine', { time: e.target.value })} /></Field><div className="field"><span>{t('Days', 'Jours')}</span><div className="chips">{order.map(i => <button key={i} type="button" aria-label={day(i, 'long')} aria-pressed={r.routine.days.includes(i)} onClick={() => set('routine', { days: r.routine.days.includes(i) ? r.routine.days.filter(x => x !== i) : [...r.routine.days, i] })}>{day(i, 'short')}</button>)}</div></div><p className="muted small">{t('Skipped when the routine is already complete.', 'Ignoré si la routine est déjà complète.')}</p></div></Card>
+      <Card title={t('Routine', 'Routine')} action={<Check checked={r.routine.on} onChange={on => set('routine', { on })}>{t('On', 'Actif')}</Check>}><div className="stack">{timed.length ? <ul className="list">{timed.map(x => <li key={x.id} className="row between"><span><strong>{x.name}</strong><br /><span className="muted small">{daysText(x.days, t, i => day(i, 'short'))}</span></span><b className="num">{x.time}</b></li>)}</ul> : <p className="muted">{t('No routine has a reminder yet. Give one a time and days.', 'Aucune routine n’a de rappel. Donne une heure et des jours à l’une d’elles.')}</p>}<Link className="btn" style={{ justifySelf: 'start' }} to="/routine">{t('Open my routines', 'Ouvrir mes routines')}</Link><p className="muted small">{t('Skipped when the routine is already complete.', 'Ignoré si la routine est déjà complète.')}</p></div></Card>
       <Card title={t('Economic news', 'Annonces économiques')} action={<Check checked={r.news.on} onChange={on => set('news', { on })}>{t('On', 'Actif')}</Check>}><div className="stack"><Field label={t('Warn me', 'Me prévenir')}><select value={r.news.minutes} onChange={e => set('news', { minutes: Number(e.target.value) })}>{[5, 10, 15, 30, 60].map(m => <option key={m} value={m}>{t(`${m} minutes before`, `${m} minutes avant`)}</option>)}</select></Field><Check checked={r.news.medium} onChange={medium => set('news', { medium })}>{t('Include medium impact', 'Inclure l’impact moyen')}</Check><Check checked={r.news.mine} onChange={mine => set('news', { mine })}>{t('Only currencies of my markets', 'Seulement les devises de mes marchés')}</Check></div></Card>
       <Card title={t('Weekly review', 'Bilan de semaine')} action={<Check checked={r.review.on} onChange={on => set('review', { on })}>{t('On', 'Actif')}</Check>}><div className="stack"><Field label={t('Day', 'Jour')}><select value={r.review.day} onChange={e => set('review', { day: Number(e.target.value) })}>{order.map(i => <option key={i} value={i}>{day(i, 'long')}</option>)}</select></Field><Field label={t('Time', 'Heure')}><input type="time" required value={r.review.time} onChange={e => e.target.value && set('review', { time: e.target.value })} /></Field></div></Card>
     </div>

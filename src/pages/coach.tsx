@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert } from 'lucide-react'
 import { useApp } from '../lib/app'
+import { bookOf } from '../lib/routine'
 import { adherence, checkTrade, commonMistakes, dayBrief, isCopy, mistakeTip, ruleName, tradeVerdict, type Line } from '../lib/advisor'
 import { coachInput, localReport, periodOf, shift, slices, within, type PeriodKind } from '../lib/coach'
 import { useNews, useNow } from '../lib/news'
@@ -25,7 +26,7 @@ export default function Coach() {
   const ctx = useMemo(() => ({ plan, settings, accounts: data.accounts, trades: data.trades, events, t }), [plan, settings, data.accounts, data.trades, events, t])
   const ts = useMemo(() => within(trades, p), [trades, p]), s = computeStats(ts), prev = computeStats(within(trades, shift(p, -1)))
   const kept = useMemo(() => plan && adherence(ts, ctx), [ts, ctx, plan]), report = useMemo(() => localReport(coachInput({ ...data, trades, settings, plan: kept }, p), n => money(n)), [data, trades, settings, p, kept, money])
-  const mistakes = useMemo(() => commonMistakes(trades, p.from, p.to, shift(p, -1).from), [trades, p]), brief = dayBrief(ctx, data.routines, new Date(now))
+  const mistakes = useMemo(() => commonMistakes(trades, p.from, p.to, shift(p, -1).from), [trades, p]), brief = dayBrief(ctx, bookOf({ ...data, settings }), new Date(now))
   const last = useMemo(() => [...trades].filter(x => !isCopy(x)).sort((a, b) => b.openedAt.localeCompare(a.openedAt)).slice(0, 5).map(x => { const b = checkTrade(x, ctx); return { x, b, v: tradeVerdict(x, b, !!plan, t) } }), [trades, ctx, plan, t])
   const label = p.kind === 'year' ? p.key : p.kind === 'month' ? fmtDate(p.from, { month: 'long', year: 'numeric' }) : `${fmtDate(p.from)} – ${fmtDate(p.to, { dateStyle: 'medium' })}`, okPct = kept?.checked ? kept.ok / kept.checked : 0
   const bars = slices(p).map(x => ({ label: p.kind === 'year' ? new Intl.DateTimeFormat(locale, { month: 'short' }).format(parseDay(x.from)) : p.kind === 'week' ? new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(parseDay(x.from)) : fmtDate(x.from), value: computeStats(within(trades, { ...p, ...x })).net }))

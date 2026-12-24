@@ -80,7 +80,13 @@ export interface Plan extends Row {
   thesis: string; checks: string[]; status: 'planned' | 'taken' | 'skipped'
 }
 export interface MistakeLog extends Row { date: string; tag: string }
-export interface RoutineDay extends Row { date: string; done: string[] }
+export interface RitualStep { id: string; label: string; minutes?: number }
+/** A routine written by the trader. No day chosen: it is run on demand. `since` is the first day it is expected. */
+export interface Ritual extends Row { name: string; steps: RitualStep[]; days: number[]; time?: string; remind: boolean; paused?: boolean; since: string; order: number }
+/** What was done for one routine on one day, with its steps as they were. */
+export interface RitualLog { id: string; name: string; steps: RitualStep[]; done: string[]; free?: boolean }
+/** `done` holds the ticks of the former single list. */
+export interface RoutineDay extends Row { date: string; done: string[]; log?: RitualLog[]; rest?: boolean; note?: string }
 export interface CheckIn extends Row { date: string; sleep: number; stress: number; focus: number; mood: number; note?: string }
 export interface Review extends Row { kind: 'week' | 'month'; period: string; well: string; wrong: string; lesson: string; goal: string; grade: number }
 export interface Lesson extends Row { title: string; category: string; url?: string; content: string; status: 'todo' | 'learning' | 'mastered' }
@@ -129,8 +135,8 @@ export interface Settings extends Row {
 }
 
 export interface Tables {
-  trades: Trade; accounts: Account; strategies: Strategy; plans: Plan; mistakes: MistakeLog; routines: RoutineDay
+  trades: Trade; accounts: Account; strategies: Strategy; plans: Plan; mistakes: MistakeLog; routines: RoutineDay; rituals: Ritual
   checkins: CheckIn; reviews: Review; lessons: Lesson; payouts: Payout; expenses: Expense; shots: Shot; backtests: Backtest; tplan: TradingPlan; files: PlanFile; settings: Settings
 }
 export type Collection = keyof Tables
-export const COLLECTIONS: Collection[] = ['trades', 'accounts', 'strategies', 'plans', 'mistakes', 'routines', 'checkins', 'reviews', 'lessons', 'payouts', 'expenses', 'shots', 'backtests', 'tplan', 'files', 'settings']
+export const COLLECTIONS: Collection[] = ['trades', 'accounts', 'strategies', 'plans', 'mistakes', 'routines', 'rituals', 'checkins', 'reviews', 'lessons', 'payouts', 'expenses', 'shots', 'backtests', 'tplan', 'files', 'settings']

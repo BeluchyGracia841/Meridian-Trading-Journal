@@ -10,7 +10,7 @@ Journal de trading complet, privé et bilingue (français, anglais). Il fonction
 |---|---|
 | Espace de trading | Tableau de bord, journal, plan de trade, calendrier de performance, annonces économiques, analyses |
 | Risque et capital | Calcul de position, gestion du risque, comptes, suivi de copie, prop firms (évaluation, vérification, financé), retraits et dépenses |
-| Développement du trader | Plan de trading (texte, Word, PDF), coach gratuit, psychologie, suivi des erreurs, routine, rappels, bilans de semaine et du mois |
+| Développement du trader | Plan de trading (texte, Word, PDF), coach gratuit, psychologie, suivi des erreurs, routines personnelles, rappels, bilans de semaine et du mois |
 | Laboratoire | Backtesting (replay et test de règles), stratégies, formation, galerie de captures |
 | Rapports | PDF, Excel, CSV, impression, et un fichier Excel par trade depuis le journal |
 | Utilisateur et système | Comptes avec mot de passe, hors ligne, sauvegarde, personnalisation |
@@ -46,6 +46,13 @@ Il n'y a rien d'autre à régler : chaque personne crée son compte (nom d'utili
 Le coach applique des règles fixes sur l'appareil. Il est gratuit, fonctionne sans clé et n'envoie rien. Ce n'est pas une IA générative : il ne comprend pas le texte libre au-delà des règles repérées.
 
 Si un trade sort du plan, des règles de la prop firm ou tombe près d'une annonce majeure, le coach affiche ses raisons avant l'enregistrement. Le trader peut revoir le trade ou le prendre quand même : l'avis reste alors noté avec le trade.
+
+## Routines
+
+- Un nouveau journal commence sans routine : le trader écrit les siennes (étapes, jours, heure, minutes par étape) ou part d'un modèle facultatif. L'ancienne liste de tâches peut être reprise en un clic.
+- Une routine se modifie, se duplique, se met en pause ou se supprime. Les jours passés gardent leurs étapes d'origine.
+- Mode guidé étape par étape avec minuteur, jours de repos, notes, routines à la demande (après une perte, par exemple).
+- Suivi : séries, calendrier du mois, étapes les plus oubliées et comparaison des résultats avec et sans la routine.
 
 ## Prop firms
 

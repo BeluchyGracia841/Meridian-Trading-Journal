@@ -1,7 +1,7 @@
-import type { Account, PlanRules, RoutineDay, Session, Settings, Trade, TradingPlan } from './types'
+import type { Account, PlanRules, Session, Settings, Trade, TradingPlan } from './types'
 import { currenciesOf, type NewsEvent } from './news'
 import { planCurrencies, sameMarket } from './plan'
-import { routineScore } from './psych'
+import { dayScore, type Book } from './routine'
 import { addDays, closeTime, fx, groupBy, isClosed, outcome, pad, sum, today, tradeDay } from './stats'
 
 type T = (en: string, fr: string) => string
@@ -114,7 +114,7 @@ export function newTradeHints(x: Trade, c: Ctx, money: (n: number) => string): s
   if (last && outcome(last) === 'loss') { const m = Math.round((Date.parse(x.openedAt) - Date.parse(closeTime(last))) / 60000); if (m <= 30) out.push(t(`You closed a loss ${m} min earlier. Make sure this is not a revenge trade.`, `Tu as clôturé une perte ${m} min plus tôt. Vérifie que ce n’est pas un trade de revanche.`)) }
   return out
 }
-export function dayBrief(c: Ctx, routines: RoutineDay[], now = new Date(), day = today()): Line[] {
+export function dayBrief(c: Ctx, book: Book, now = new Date(), day = today()): Line[] {
   const { t, plan, settings: s } = c, r = plan?.rules, out: Line[] = [], mine = c.trades.filter(x => !isCopy(x)), td = mine.filter(x => x.openedAt.startsWith(day)), lost = td.filter(x => outcome(x) === 'loss').length
   if (r?.maxLosses && lost >= r.maxLosses) out.push({ tone: 'bad', text: t(`${lost} losses today: your plan says stop.`, `${lost} perte${lost > 1 ? 's' : ''} aujourd’hui : ton plan dit stop.`) })
   else if (r?.maxTrades) { const left = r.maxTrades - td.length; out.push(left > 0 ? { tone: 'good', text: t(`You can still take ${left} of your ${r.maxTrades} trades today.`, `Il te reste ${left} trade${left > 1 ? 's' : ''} sur ${r.maxTrades} aujourd’hui.`) } : { tone: 'bad', text: t('You have reached your number of trades for today.', 'Tu as atteint ton nombre de trades pour aujourd’hui.') }) }
@@ -124,7 +124,7 @@ export function dayBrief(c: Ctx, routines: RoutineDay[], now = new Date(), day =
   else if (c.events.length && now.getTime() < Math.max(...c.events.map(e => e.at))) out.push({ tone: 'good', to: '/news', text: t('No major news left today for your markets.', 'Plus d’annonce majeure aujourd’hui pour tes marchés.') })
   const m = commonMistakes(c.trades, addDays(day, -29), day, addDays(day, -59))[0]
   if (m) out.push({ tone: 'warn', to: '/mistakes', text: t(`Watch out for “${m.tag}” (${m.n} time${m.n > 1 ? 's' : ''} in 30 days). ${mistakeTip(m.tag, t)}`, `Attention à « ${m.tag} » (${m.n} fois en 30 jours). ${mistakeTip(m.tag, t)}`) })
-  const done = routineScore(routines.find(x => x.date === day), s.routine)
-  if (s.routine.length && done < 1) out.push({ tone: 'warn', to: '/routine', text: t(`Your routine is ${Math.round(done * 100)}% done.`, `Ta routine est faite à ${Math.round(done * 100)} %.`) })
+  const done = dayScore(book, day, day)
+  if (done !== null && done < 1) out.push({ tone: 'warn', to: '/routine', text: t(`Your routine is ${Math.round(done * 100)}% done.`, `Ta routine est faite à ${Math.round(done * 100)} %.`) })
   return out
 }
