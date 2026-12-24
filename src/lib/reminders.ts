@@ -2,11 +2,11 @@ import type { Ritual, Settings } from './types'
 import { dayKey, pad, weekStart } from './stats'
 import { nameOf, relevant, type NewsEvent } from './news'
 
-export interface Alert { id: string; kind: 'routine' | 'news' | 'review'; title: string; body: string; to: string }
+export interface Alert { id: string; kind: 'routine' | 'news' | 'review' | 'backup'; title: string; body: string; to: string }
 const at = (d: Date, time: string) => { const [h, m] = time.split(':').map(Number), x = new Date(d); x.setHours(h || 0, m || 0, 0, 0); return x.getTime() }
 
 /** Reminders to show now. `fired` holds the ids already shown. */
-export function dueAlerts(now: Date, s: Settings, x: { events: NewsEvent[]; routines: { id: string; name: string; time: string; score: number }[]; reviewSaved: boolean }, fired: Set<string>): Alert[] {
+export function dueAlerts(now: Date, s: Settings, x: { events: NewsEvent[]; routines: { id: string; name: string; time: string; score: number }[]; reviewSaved: boolean; /** Trades written in a journal that belongs to someone, not the demo. */ trades?: number }, fired: Set<string>): Alert[] {
   const fr = s.lang === 'fr', t = (en: string, f: string) => fr ? f : en, r = s.reminders, n = now.getTime(), day = dayKey(now), out: Alert[] = []
   // Opening the app up to four hours late still brings the routine up.
   if (r.routine.on) for (const q of x.routines) {
@@ -15,6 +15,10 @@ export function dueAlerts(now: Date, s: Settings, x: { events: NewsEvent[]; rout
   }
   if (r.review.on && now.getDay() === r.review.day && n >= at(now, r.review.time) && !x.reviewSaved)
     out.push({ id: `review-${weekStart(day)}`, kind: 'review', title: t('Close your week', 'Clôture ta semaine'), body: t('Read the coach’s comment, then write your review.', 'Lis le commentaire du coach, puis écris ton bilan.'), to: '/coach' })
+  // Everything lives in this browser: without a backup, a lost device takes the journal with it.
+  const every = s.backupDays ?? 30
+  if (every && (x.trades ?? 0) >= 10 && n - (s.lastBackup ?? 0) > every * 86400000)
+    out.push({ id: `backup-${weekStart(day)}`, kind: 'backup', title: t('Save your journal', 'Sauvegarde ton journal'), body: s.lastBackup ? t(`Your last backup is ${Math.floor((n - s.lastBackup) / 86400000)} days old.`, `Ta dernière sauvegarde a ${Math.floor((n - s.lastBackup) / 86400000)} jours.`) : t('You have no backup yet. One file is enough.', 'Tu n’as pas encore de sauvegarde. Un seul fichier suffit.'), to: '/sync' })
   if (r.news.on) {
     const soon = x.events.filter(e => relevant(e, s) && e.at > n && e.at - n <= r.news.minutes * 60000)
     // Several figures often come out at the same minute: one alert covers them.

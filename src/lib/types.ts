@@ -37,6 +37,9 @@ export interface Trade extends Row {
   notes?: string
   copyGroup?: string
   copyMaster?: boolean
+  /** Real result of this copy checked by the trader, and accounts where the trade was not copied on purpose. */
+  copyOk?: boolean
+  noCopy?: string[]
   /** Major announcement near the entry; minutes from the entry to it. */
   news?: { title: string; min: number }
   /** What the coach said when the trader chose to save the trade anyway. */
@@ -113,7 +116,9 @@ export interface RoutineDay extends Row { date: string; done: string[]; log?: Ri
 export interface CheckIn extends Row { date: string; sleep: number; stress: number; focus: number; mood: number; note?: string; evening?: Evening }
 /** Looking back at the day, once trading is over. */
 export interface Evening { calm: number; trigger?: string; proud?: string }
-export interface Review extends Row { kind: 'week' | 'month'; period: string; well: string; wrong: string; lesson: string; goal: string; grade: number }
+export interface Review extends Row { kind: 'week' | 'month'; period: string; well: string; wrong: string; lesson: string; goal: string; grade: number
+  /** A goal the app can check over the next period, and what the trader says of the written one. */
+  aim?: { k: 'perDay' | 'slips' | 'plan' | 'routine'; n: number }; kept?: 'yes' | 'part' | 'no' }
 export interface Lesson extends Row { title: string; category: string; url?: string; content: string; status: 'todo' | 'learning' | 'mastered'
   /** Asked before the content is shown. */
   question?: string
@@ -179,6 +184,25 @@ export interface Settings extends Row {
   gained?: string[]
   /** Period shown on the dashboard. */
   home?: 'week' | 'month' | 'year' | 'all'
+  /** Gap accepted on a copied trade, in % of its expected result. */
+  copyGap?: number
+  textSize?: 'small' | 'normal' | 'large' | 'huge'
+  clock?: '24' | '12'
+  noCents?: boolean
+  /** Page and account shown when the journal opens. */
+  startPage?: string
+  startAccount?: string
+  /** Menu: pages on top, pages hidden, and the trader's own links. */
+  favs?: string[]
+  hidden?: string[]
+  links?: { name: string; url: string }[]
+  /** Minutes without activity before the journal closes. Only with a password. */
+  lockMin?: number
+  noKeys?: boolean
+  sound?: boolean
+  /** Days between two backups; 0 means no reminder. */
+  backupDays?: number
+  lastBackup?: number
   /** Explanations hidden in the trade form. */
   noHelp?: boolean
 }

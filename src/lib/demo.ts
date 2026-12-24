@@ -48,6 +48,9 @@ export async function seedDemo(db: JournalDB, lang: 'fr' | 'en') {
     }
   }
   // Some past ideas: taken ones lead to their trade, the others were left aside.
+  // Copies to sort out: one forgotten, one never checked, one with a smaller size.
+  const cs = trades.filter(x => x.copyGroup && !x.copyMaster).slice(-8), main4 = (x: Partial<Trade>) => trades.find(y => y.copyMaster && y.copyGroup === x.copyGroup)!
+  if (cs.length === 8) { trades.splice(trades.indexOf(cs[1]), 1); cs[3].pnl = main4(cs[3]).pnl! * 2; cs[5].size = main4(cs[5]).size; cs[5].pnl = main4(cs[5]).pnl }
   const old: Partial<Plan>[] = trades.filter(x => x.followedPlan && (!x.copyGroup || x.copyMaster) && x.openedAt! < now).slice(-9).map((x, i) => { const id = `demo-plan-${i}`; trades.filter(y => y === x || (x.copyGroup && y.copyGroup === x.copyGroup)).forEach(y => { y.planId = id }); return { id, date: x.openedAt!.slice(0, 10), pair: x.pair, bias: 'neutral', direction: x.direction, entry: x.entry, stop: x.stop, target: x.target, strategyId: x.strategyId, accountId: x.accountId, thesis: x.before, checks: s.rules, status: 'taken' } })
   ;(['target', 'stop', 'stop', 'none'] as const).forEach((missed, i) => old.push({ date: addDays(now, -3 - i * 4), ...(([pair, entry, stop, target]) => ({ pair, entry, stop, target }) as Partial<Plan>)(([['EURUSD', 1.08, 1.077, 1.086], ['US30', 43800, 43700, 44000], ['GER40', 20100, 20050, 20200], ['NAS100', 21400, 21340, 21520]] as const)[i]), bias: 'neutral', direction: 'long', thesis: f ? 'Retour attendu sur la zone de la veille.' : 'Return expected on yesterday’s zone.', checks: [], status: 'skipped', why: i ? (f ? 'Il manquait une règle' : 'A rule was missing') : (f ? 'J’ai hésité' : 'I hesitated'), missed }))
   await save(db, 'trades', trades as Trade[]); await save(db, 'shots', shots as Shot[])

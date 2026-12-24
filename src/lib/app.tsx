@@ -31,10 +31,11 @@ export const ACCENTS: Record<string, { dark: string; light: string; en: string; 
   rose: { dark: '#F08FA8', light: '#B0325A', en: 'Rose', fr: 'Rose' },
   sky: { dark: '#7DB4F0', light: '#2368B5', en: 'Sky', fr: 'Ciel' },
 }
-export function applyTheme(s: Pick<Settings, 'theme' | 'accent' | 'pnlColors' | 'density' | 'lang'>) {
+export function applyTheme(s: Pick<Settings, 'theme' | 'accent' | 'pnlColors' | 'density' | 'lang' | 'textSize'>) {
   const dark = s.theme === 'dark' || (s.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
   const r = document.documentElement
   r.lang = s.lang; r.dataset.theme = dark ? 'dark' : 'light'; r.dataset.pnl = s.pnlColors; r.dataset.density = s.density
+  r.style.fontSize = s.textSize && s.textSize !== 'normal' ? `${(s.density === 'compact' ? 14 : 15) + { small: -1, large: 2, huge: 4 }[s.textSize]}px` : ''
   const a = ACCENTS[s.accent] ?? ACCENTS.amber
   r.style.setProperty('--accent', a[dark ? 'dark' : 'light']); r.style.setProperty('--accent-3d', a.dark)
   try { localStorage.setItem('meridian.theme', s.theme); localStorage.setItem('meridian.lang', s.lang) } catch { /* private mode */ }
@@ -67,6 +68,9 @@ export function AppProvider({ profile, onExit, children }: { profile: Profile; o
   const [accountId, setAccountId] = useState('all'), [toastMsg, setToast] = useState(''), [editing, setEditing] = useState<Partial<Trade> | null>(null)
   const [pausing, setPausing] = useState(false), [prompt, setPrompt] = useState<Ctx['prompt']>(null)
 
+  // The account chosen in the settings, once, when the journal opens.
+  const opened = useRef(false); useEffect(() => { if (!all || opened.current) return; opened.current = true; const id = settings.startAccount; if (id && all.accounts.some(a => a.id === id && !a.archived)) setAccountId(id) }, [all, settings.startAccount])
+
   // Before paint, and before the 3D scene reads the colours.
   useLayoutEffect(() => {
     if (!all) return
@@ -80,10 +84,10 @@ export function AppProvider({ profile, onExit, children }: { profile: Profile; o
   const ask = useCallback((title: string, body: string, action: string) => new Promise<boolean>(res => setPrompt({ title, body, action, done: v => { setPrompt(null); res(v) } })), [])
 
   if (!all) return <div className="boot" aria-busy="true" />
-  const fr = settings.lang === 'fr', locale = fr ? 'fr-FR' : 'en-US'
+  const fr = settings.lang === 'fr', locale = (fr ? 'fr-FR' : 'en-US') + (settings.clock ? `-u-hc-h${settings.clock === '24' ? 23 : 12}` : '')
   const money: Ctx['money'] = (n, o) => {
     if (settings.privacy) return '••••'
-    const d = o?.digits ?? (Math.abs(n) >= 10000 || Number.isInteger(n) ? 0 : 2)
+    const d = o?.digits ?? (settings.noCents || Math.abs(n) >= 10000 || Number.isInteger(n) ? 0 : 2)
     return new Intl.NumberFormat(locale, { style: 'currency', currency: settings.currency, currencyDisplay: 'narrowSymbol', minimumFractionDigits: d, maximumFractionDigits: d, signDisplay: o?.sign ? 'exceptZero' : 'negative' }).format(n)
   }
   const { settings: _s, ...data } = all

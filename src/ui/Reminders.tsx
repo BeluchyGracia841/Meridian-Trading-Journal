@@ -16,6 +16,10 @@ export async function notify(a: Alert) {
   try { const w = await navigator.serviceWorker?.getRegistration(); if (w?.active) await w.showNotification(a.title, o); else new Notification(a.title, o) } catch (e) { console.warn('Notification not shown', e) }
 }
 
+/** Two short notes. Browsers stay silent until the page has been clicked once. */
+export function beep() {
+  try { const c = new AudioContext(), g = c.createGain(); g.connect(c.destination); g.gain.value = .08; [660, 880].forEach((f, i) => { const o = c.createOscillator(); o.frequency.value = f; o.connect(g); o.start(c.currentTime + i * .16); o.stop(c.currentTime + i * .16 + .12) }); setTimeout(() => void c.close(), 700) } catch { /* no sound here */ }
+}
 /** Checks every 20 seconds what is due, and keeps each reminder on screen until it is dismissed. */
 export function ReminderHost() {
   const { settings, data, profile, t } = useApp(), { events } = useNews(), now = useNow(), nav = useNavigate(), [shown, setShown] = useState<Alert[]>([]), KEY = `meridian.fired.${profile.id}`
@@ -24,12 +28,13 @@ export function ReminderHost() {
   useEffect(() => { void loadNews(); const h = setInterval(loadNews, 30 * 60000); return () => clearInterval(h) }, [])
   useEffect(() => { const f = (e: MessageEvent) => { if (typeof e.data?.open === 'string' && e.data.open.startsWith('/')) nav(e.data.open) }; navigator.serviceWorker?.addEventListener('message', f); return () => navigator.serviceWorker?.removeEventListener('message', f) }, [])
   useEffect(() => {
-    const list = dueAlerts(new Date(now), settings, { events, routines: reminders(bookOf({ ...data, settings })), reviewSaved: data.reviews.some(r => r.id === `week-${weekStart(today())}`) }, fired.current!)
+    const list = dueAlerts(new Date(now), settings, { events, routines: reminders(bookOf({ ...data, settings })), reviewSaved: data.reviews.some(r => r.id === `week-${weekStart(today())}`), trades: profile.kind === 'demo' ? 0 : data.trades.length }, fired.current!)
     if (!list.length) return
+    if (settings.sound) beep()
     list.forEach(a => { fired.current!.add(a.id); void notify(a) })
     try { localStorage.setItem(KEY, JSON.stringify([...fired.current!].slice(-80))) } catch { /* storage full */ }
     setShown(s => [...s, ...list].slice(-3))
-  }, [now, events, settings, data.routines, data.rituals, data.reviews])
+  }, [now, events, settings, data.routines, data.rituals, data.reviews, data.trades.length])
   if (!shown.length) return null
   const drop = (id: string) => setShown(s => s.filter(x => x.id !== id))
   return <div className="alerts" role="status">{shown.map(a => <div key={a.id} className="alert"><Bell size={18} aria-hidden /><div><strong>{a.title}</strong><span>{a.body}</span><Link to={a.to} onClick={() => drop(a.id)}>{t('Open', 'Ouvrir')}</Link></div><Btn kind="quiet" icon={X} aria-label={t('Dismiss', 'Fermer')} onClick={() => drop(a.id)} /></div>)}</div>

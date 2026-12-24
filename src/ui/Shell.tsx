@@ -2,6 +2,8 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
 import { AlertTriangle, Bell, BookOpen, Bot, Brain, Calculator, CalendarDays, CalendarRange, ChartNoAxesCombined, ChevronDown, CircleUser, ClipboardList, Copy, Crosshair, ExternalLink, Eye, EyeOff, FileText, FlaskConical, GraduationCap, HandCoins, HardDrive, Images, LayoutDashboard, ListChecks, LogOut, Menu, Newspaper, NotebookPen, Plus, ScrollText, Search, Settings, ShieldCheck, Trophy, Wallet, type LucideIcon } from 'lucide-react'
 import { useApp, type T } from '../lib/app'
+import { asUrl } from '../lib/infos'
+import { firstVisit, idle, touch } from '../lib/lock'
 import { lossOn } from '../lib/risk'
 import { today } from '../lib/stats'
 import { Btn, Modal } from './kit'
@@ -43,15 +45,20 @@ function Palette({ close }: { close: () => void }) {
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const app = useApp(), { t, data, settings, update, accountId, setAccountId, editTrade, editing, prompt, toastMsg, profile, money } = app
-  const [open, setOpen] = useState(false), [pal, setPal] = useState(false), loc = useLocation(), fam = useMemo(() => families(t), [settings.lang])
+  const [open, setOpen] = useState(false), [pal, setPal] = useState(false), [keys, setKeys] = useState(false), loc = useLocation(), nav = useNavigate()
+  const fam = useMemo(() => { const all = families(t), off = new Set(settings.hidden), favs = (settings.favs ?? []).flatMap(p => all.flatMap(f => f.items).filter(i => i[0] === p)); return [...(favs.length ? [{ name: t('Favourites', 'Favoris'), items: favs }] : []), ...all.map(f => ({ ...f, items: f.items.filter(i => i[0] === '/settings' || !off.has(i[0])) })).filter(f => f.items.length)] }, [settings.lang, settings.favs, settings.hidden])
+  useEffect(() => { if (firstVisit(profile.id) && loc.pathname === '/' && settings.startPage && settings.startPage !== '/') nav(settings.startPage, { replace: true }) }, [])
+  useLock()
   useEffect(() => { setOpen(false); scrollTo(0, 0); app.closeEditor() }, [loc.pathname])
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPal(true); return }
-      if (e.key.toLowerCase() === 'n' && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('dialog[open]') && !(e.target as HTMLElement).closest('input,textarea,select')) { e.preventDefault(); editTrade() }
+      if (settings.noKeys || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || (e.target as HTMLElement).closest('input,textarea,select')) return
+      const run = { n: () => editTrade(), m: () => update({ privacy: !settings.privacy }), t: () => switchTheme(app.toggleTheme), '?': () => setKeys(true) }[e.key.toLowerCase()]
+      if (run) { e.preventDefault(); run() }
     }
     addEventListener('keydown', f); return () => removeEventListener('keydown', f)
-  }, [])
+  }, [settings.noKeys, settings.privacy, app.toggleTheme])
   // Cards in a gallery lean towards the pointer.
   const lean = (e: React.PointerEvent) => { const c = (e.target as HTMLElement).closest<HTMLElement>('.auto>.card,.shot'); if (!c || e.pointerType !== 'mouse') return; const b = c.getBoundingClientRect(); c.style.setProperty('--rx', String((e.clientX - b.left) / b.width - .5)); c.style.setProperty('--ry', String((e.clientY - b.top) / b.height - .5)) }
   const stop = data.accounts.filter(a => !a.archived && (accountId === 'all' || a.id === accountId)).map(a => ({ a, lost: lossOn(data.trades.filter(x => x.accountId === a.id), today()), limit: a.balance * (a.prop?.dailyLossPct || settings.dailyLossPct) / 100 })).find(x => x.limit > 0 && x.lost >= x.limit)
@@ -59,7 +66,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     {open && <button className="scrim" aria-label={t('Close menu', 'Fermer le menu')} onClick={() => setOpen(false)} />}
     <aside className={`side ${open ? 'open' : ''}`}><Link to="/" className="brand"><Logo />Meridian</Link><Btn kind="primary" icon={Plus} onClick={() => editTrade()}>{t('Add a trade', 'Ajouter un trade')}</Btn>
       <nav aria-label={t('Main', 'Principale')}>{fam.map(f => <details key={f.name} open><summary>{f.name}<ChevronDown size={14} aria-hidden /></summary>{f.items.map(([p, l, I]) => <NavLink key={p} to={p} end className="nav"><I size={17} aria-hidden />{l}</NavLink>)}</details>)}
-        <details open><summary>{t('Links', 'Liens')}<ChevronDown size={14} aria-hidden /></summary><a className="nav" href="https://www.tradingview.com/chart/" target="_blank" rel="noreferrer"><ExternalLink size={17} aria-hidden />TradingView</a></details></nav>
+        <details open><summary>{t('Links', 'Liens')}<ChevronDown size={14} aria-hidden /></summary><a className="nav" href="https://www.tradingview.com/chart/" target="_blank" rel="noreferrer"><ExternalLink size={17} aria-hidden />TradingView</a>{settings.links?.map((l, i) => asUrl(l.url) && <a key={i} className="nav" href={asUrl(l.url)} target="_blank" rel="noreferrer"><ExternalLink size={17} aria-hidden />{l.name}</a>)}</details></nav>
       <div className="whoami"><span title={profile.name}>{profile.name}</span><Btn icon={LogOut} onClick={app.signOut}>{profile.pass ? t('Sign out', 'Me déconnecter') : t('Switch journal', 'Changer de journal')}</Btn></div></aside>
     <div className="main"><div className="top"><Btn className="menu" kind="quiet" icon={Menu} aria-label="Menu" onClick={() => setOpen(true)} />
       <button className="search" onClick={() => setPal(true)} aria-label={t('Search', 'Rechercher')}><Search size={16} aria-hidden /><span>{t('Search', 'Rechercher')}</span><kbd>Ctrl K</kbd></button><NextNews /><span className="grow" />
@@ -72,9 +79,27 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <div className="body"><Backdrop route={loc.pathname} look={`${app.dark}${settings.accent}${settings.pnlColors}`} motion={settings.motion} /><main key={loc.pathname} onPointerMove={lean}><Suspense fallback={<div className="page" aria-busy="true" />}>{children}</Suspense></main></div></div>
     {editing && <TradeEditor key={editing.id ?? 'new'} initial={editing} />}{pal && <Palette close={() => setPal(false)} />}
     {prompt && <Modal title={prompt.title} onClose={() => prompt.done(false)} footer={<><Btn onClick={() => prompt.done(false)}>{t('Cancel', 'Annuler')}</Btn><Btn kind="primary" onClick={() => prompt.done(true)}>{prompt.action}</Btn></>}><p>{prompt.body}</p></Modal>}
+    {keys && <Modal title={t('Keyboard shortcuts', 'Raccourcis clavier')} onClose={() => setKeys(false)}><Shortcuts /></Modal>}
     {app.pausing && <Pause onClose={() => app.setPausing(false)} />}<ReminderHost />
     <Toast text={toastMsg} />
   </div>
+}
+
+export function Shortcuts() {
+  const { t } = useApp()
+  return <ul className="list">{[['N', t('Add a trade', 'Ajouter un trade')], ['Ctrl K', t('Search a page, a trade or an action', 'Chercher une page, un trade ou une action')], ['M', t('Hide or show amounts', 'Masquer ou afficher les montants')], ['T', t('Light or dark mode', 'Mode clair ou sombre')], ['?', t('Show this list', 'Afficher cette liste')], [t('Esc', 'Échap'), t('Close a window', 'Fermer une fenêtre')]].map(([k, l]) => <li key={k} className="row between"><span>{l}</span><kbd>{k}</kbd></li>)}</ul>
+}
+/** Closes a journal protected by a password after a time without activity, even if the page was closed meanwhile. */
+function useLock() {
+  const { profile, settings, signOut } = useApp(), min = profile.pass ? settings.lockMin : undefined
+  useEffect(() => {
+    if (!min) return
+    const check = () => { if (idle(profile.id) > min * 60000) { signOut(); return true } return false }
+    if (check()) return
+    let last = 0; const seen = () => { const n = Date.now(); if (n - last < 5000) return; if (!check()) { last = n; touch(profile.id) } }
+    seen(); const ev = ['pointerdown', 'keydown', 'wheel', 'touchmove'] as const; ev.forEach(e => addEventListener(e, seen, { passive: true })); document.addEventListener('visibilitychange', check); const h = setInterval(check, 15000)
+    return () => { ev.forEach(e => removeEventListener(e, seen)); document.removeEventListener('visibilitychange', check); clearInterval(h) }
+  }, [min, profile.id])
 }
 
 /** A popover sits in the top layer, so messages stay visible above open dialogs. */

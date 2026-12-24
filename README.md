@@ -71,6 +71,12 @@ Il n'y a rien d'autre à régler : chaque personne crée son compte (nom d'utili
 - **Plan de trade** : vérification des niveaux, du ratio, du plan et des annonces, taille conseillée, checklist avant d'entrer, suivi des idées prises et écartées. Un trade noté avec « J'entre » reste relié à son plan.
 - **Coach** : priorité à travailler jusqu'à 20 trades sans la répéter, coût de chaque habitude, progrès par groupe de 10 trades, 7 questions avec réponse chiffrée, bilan en PDF.
 
+## Suivi de copie, bilans et réglages
+
+- **Suivi de copie** : chaque copie est comparée au trade principal (résultat attendu, réel, écart et cause probable). L'onglet « À vérifier » liste les copies oubliées, encore ouvertes ou trop éloignées, à corriger sur place. Écart accepté réglable, export CSV.
+- **Bilan de semaine et bilan du mois** : graphique, meilleur et pire, résultat et discipline jour par jour, suggestions tirées de tes chiffres, enregistrement automatique, objectif vérifié par l'app au bilan suivant, anciens bilans avec recherche, PDF. Le mois ajoute les comptes, les retraits, tes leçons de la semaine et la vue de l'année.
+- **Réglages** : taille du texte, format de l'heure, montants arrondis, première page et compte affiché, favoris, pages masquées, liens personnels, raccourcis clavier, verrouillage automatique, rappel de sauvegarde, son des rappels, installation comme application.
+
 ## Le coach et le plan de trading
 
 - **Mon plan de trading** : écris ton plan, ou importe un fichier Word (.docx) ou PDF de 4 Mo au plus. L'app repère les règles courantes (risque, trades par jour, ratio, horaires, marchés, annonces) et te les fait vérifier. Un PDF scanné, sans texte, n'est pas lisible.
