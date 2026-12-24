@@ -8,10 +8,10 @@ import { getCurrent, isInvite, setCurrent, type Profile } from './lib/db'
 import { Shell } from './ui/Shell'
 import { Gate } from './pages/Gate'
 
-const Home = lazy(async () => ({ default: (await w()).Dashboard }))
+const Home = lazy(() => import('./pages/dashboard'))
 const w = () => import('./pages/workspace'), r = () => import('./pages/risk'), d = () => import('./pages/discipline'), s = () => import('./pages/system'), n = () => import('./pages/news')
 const pages = {
-  '/': Home, '/journal': lazy(async () => ({ default: (await w()).Journal })), '/planner': lazy(async () => ({ default: (await w()).Planner })), '/calendar': lazy(() => import('./pages/calendar')), '/analytics': lazy(() => import('./pages/analytics')),
+  '/': Home, '/journal': lazy(async () => ({ default: (await w()).Journal })), '/planner': lazy(() => import('./pages/planner')), '/calendar': lazy(() => import('./pages/calendar')), '/analytics': lazy(() => import('./pages/analytics')),
   '/calculator': lazy(async () => ({ default: (await r()).Calculator })), '/risk': lazy(async () => ({ default: (await r()).Risk })), '/accounts': lazy(() => import('./pages/accounts')), '/copier': lazy(async () => ({ default: (await r()).Copier })), '/prop': lazy(async () => ({ default: (await import('./pages/prop')).Prop })), '/payouts': lazy(async () => ({ default: (await import('./pages/payouts')).Payouts })),
   '/psychology': lazy(() => import('./pages/psychology')), '/mistakes': lazy(async () => ({ default: (await d()).Mistakes })), '/routine': lazy(async () => ({ default: (await import('./pages/routine')).Routine })), '/weekly': lazy(async () => ({ default: (await d()).Weekly })), '/monthly': lazy(async () => ({ default: (await d()).Monthly })),
   '/strategies': lazy(() => import('./pages/strategies')), '/education': lazy(() => import('./pages/education')), '/gallery': lazy(() => import('./pages/gallery')), '/backtesting': lazy(() => import('./pages/backtesting')),

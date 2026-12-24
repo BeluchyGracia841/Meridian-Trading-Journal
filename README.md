@@ -58,6 +58,12 @@ Il n'y a rien d'autre à régler : chaque personne crée son compte (nom d'utili
 - **Stratégies** : verdict à partir de 30 trades avec fourchette probable, comparaison, checklist avant d'entrer, états (tradée, en test, en pause), modèles, variantes, fiche PDF.
 - **Formation** : 14 leçons courtes avec question, leçons conseillées d'après les trades, quiz, notes à réviser à intervalles croissants, lexique.
 
+## Tableau de bord, plan de trade et coach
+
+- **Tableau de bord** : feu vert, orange ou rouge pour chaque compte, liste « Ma journée », chiffres par période comparés à la précédente, mois en couleurs. Les blocs se choisissent dans les réglages.
+- **Plan de trade** : vérification des niveaux, du ratio, du plan et des annonces, taille conseillée, checklist avant d'entrer, suivi des idées prises et écartées. Un trade noté avec « J'entre » reste relié à son plan.
+- **Coach** : priorité à travailler jusqu'à 20 trades sans la répéter, coût de chaque habitude, progrès par groupe de 10 trades, 7 questions avec réponse chiffrée, bilan en PDF.
+
 ## Le coach et le plan de trading
 
 - **Mon plan de trading** : écris ton plan, ou importe un fichier Word (.docx) ou PDF de 4 Mo au plus. L'app repère les règles courantes (risque, trades par jour, ratio, horaires, marchés, annonces) et te les fait vérifier. Un PDF scanné, sans texte, n'est pas lisible.

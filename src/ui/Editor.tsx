@@ -91,6 +91,7 @@ export function TradeEditor({ initial }: { initial: Partial<Trade> }) {
     }
     try {
       await save(db, 'trades', rows)
+      const from = !d.id && d.planId ? data.plans.find(p => p.id === d.planId) : undefined; if (from) await save(db, 'plans', { ...from, status: 'taken' })
       if (added.length) await save(db, 'shots', added.map(data => ({ tradeId: id, data })))
       toast(rows.length > 1 ? t(`Trade saved on ${rows.length} accounts`, `Trade enregistré sur ${rows.length} comptes`) : t('Trade saved', 'Trade enregistré')); closeEditor()
     } catch { setBusy(false); toast(t('Not saved: this browser’s storage is full or blocked.', 'Non enregistré : le stockage du navigateur est plein ou bloqué.')) }

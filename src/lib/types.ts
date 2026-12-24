@@ -41,6 +41,8 @@ export interface Trade extends Row {
   news?: { title: string; min: number }
   /** What the coach said when the trader chose to save the trade anyway. */
   ignored?: string[]
+  /** The plan of the day this trade comes from. */
+  planId?: string
 }
 
 export interface PropRules {
@@ -93,6 +95,8 @@ export interface Plan extends Row {
   date: string; pair: string; bias: 'bullish' | 'bearish' | 'neutral'; direction: Direction
   entry?: number; stop?: number; target?: number; strategyId?: string; accountId?: string
   thesis: string; checks: string[]; status: 'planned' | 'taken' | 'skipped'
+  /** What would cancel the idea, why it was left aside, and what price did without the trader. */
+  invalid?: string; why?: string; missed?: 'target' | 'stop' | 'none'
 }
 export interface MistakeLog extends Row { date: string; tag: string }
 export interface RitualStep { id: string; label: string; minutes?: number }
@@ -163,6 +167,11 @@ export interface Settings extends Row {
   vows?: { id: string; when: string; then: string }[]
   /** Lessons of the library whose question was answered. */
   learned?: string[]
+  /** The one habit being worked on with the coach, and those already gained. */
+  focus?: { id: string; since: string }
+  gained?: string[]
+  /** Period shown on the dashboard. */
+  home?: 'week' | 'month' | 'year' | 'all'
   /** Explanations hidden in the trade form. */
   noHelp?: boolean
 }

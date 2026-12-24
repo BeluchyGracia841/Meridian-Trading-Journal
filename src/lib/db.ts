@@ -42,7 +42,7 @@ export async function all<C extends Collection>(db: JournalDB, c: C): Promise<Ta
   return (await db.of(c).toArray()).filter(r => !r.deleted)
 }
 
-export const DEFAULT_WIDGETS = ['clocks', 'news', 'stats', 'equity', 'accounts', 'week', 'discipline', 'recent', 'insights']
+export const DEFAULT_WIDGETS = ['today', 'todo', 'coach', 'stats', 'equity', 'month', 'week', 'discipline', 'insights', 'clocks', 'news', 'accounts', 'recent']
 export const DEFAULT_PAIRS = ['EURUSD', 'GBPUSD', 'USDJPY', 'XAUUSD', 'US30', 'NAS100', 'SPX500', 'GER40', 'UK100', 'BTCUSD']
 export function defaultSettings(lang: 'fr' | 'en'): Settings {
   const fr = lang === 'fr'

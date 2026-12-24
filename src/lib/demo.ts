@@ -2,13 +2,14 @@ import { emptyRules, findRules } from './plan'
 import { defaultSettings, save, uid, type JournalDB } from './db'
 import { rng } from './risk'
 import { addDays, parseDay, today, weekStart } from './stats'
-import type { Emotion, Session, Shot, Trade } from './types'
+import type { Plan, Emotion, Session, Shot, Trade } from './types'
 
 /** Invented data for the demo profile only. Real profiles always start empty. */
 export async function seedDemo(db: JournalDB, lang: 'fr' | 'en') {
   const r = rng(2026), f = lang === 'fr', now = today(), pick = <X,>(a: X[]) => a[Math.floor(r() * a.length)]
   const s = defaultSettings(lang), T = s.mistakes.map(m => m.tag)
   const [main, prop, copy] = [uid(), uid(), uid()], [st1, st2, st3] = [uid(), uid(), uid()]
+  s.focus = { id: 'off', since: `${addDays(now, -14)}T00:00` }
   s.vows = [{ id: 'v1', when: f ? 'je perds deux trades de suite' : 'I lose two trades in a row', then: f ? 'je ferme la plateforme jusqu’à demain' : 'I close the platform until tomorrow' }]
   await save(db, 'settings', s)
   await save(db, 'accounts', [
@@ -46,6 +47,9 @@ export async function seedDemo(db: JournalDB, lang: 'fr' | 'en') {
       if (r() < 0.3) shots.push({ tradeId: id, data: fakeChart(r, dir, win), caption: f ? 'Graphique de démonstration' : 'Demo chart' })
     }
   }
+  // Some past ideas: taken ones lead to their trade, the others were left aside.
+  const old: Partial<Plan>[] = trades.filter(x => x.followedPlan && (!x.copyGroup || x.copyMaster) && x.openedAt! < now).slice(-9).map((x, i) => { const id = `demo-plan-${i}`; trades.filter(y => y === x || (x.copyGroup && y.copyGroup === x.copyGroup)).forEach(y => { y.planId = id }); return { id, date: x.openedAt!.slice(0, 10), pair: x.pair, bias: 'neutral', direction: x.direction, entry: x.entry, stop: x.stop, target: x.target, strategyId: x.strategyId, accountId: x.accountId, thesis: x.before, checks: s.rules, status: 'taken' } })
+  ;(['target', 'stop', 'stop', 'none'] as const).forEach((missed, i) => old.push({ date: addDays(now, -3 - i * 4), ...(([pair, entry, stop, target]) => ({ pair, entry, stop, target }) as Partial<Plan>)(([['EURUSD', 1.08, 1.077, 1.086], ['US30', 43800, 43700, 44000], ['GER40', 20100, 20050, 20200], ['NAS100', 21400, 21340, 21520]] as const)[i]), bias: 'neutral', direction: 'long', thesis: f ? 'Retour attendu sur la zone de la veille.' : 'Return expected on yesterday’s zone.', checks: [], status: 'skipped', why: i ? (f ? 'Il manquait une règle' : 'A rule was missing') : (f ? 'J’ai hésité' : 'I hesitated'), missed }))
   await save(db, 'trades', trades as Trade[]); await save(db, 'shots', shots as Shot[])
   const days = Array.from({ length: 45 }, (_, i) => addDays(now, -i)).filter(d => ![0, 6].includes(parseDay(d).getDay()))
   const before = (f ? ['Lecture', 'Méditation', 'Actualités éco', 'Analyse', 'Plan relu', 'Prêt mentalement'] : ['Reading', 'Meditation', 'Check news', 'Analysis', 'Plan reviewed', 'Mentally ready']).map((label, i) => ({ id: `a${i}`, label, minutes: [10, 5, 5, 20, 5, undefined][i] })), after = (f ? ['Noter mes trades', 'Ajouter mes captures', 'Fermer la plateforme'] : ['Log my trades', 'Add my screenshots', 'Close the platform']).map((label, i) => ({ id: `b${i}`, label }))
@@ -56,7 +60,7 @@ export async function seedDemo(db: JournalDB, lang: 'fr' | 'en') {
   await save(db, 'mistakes', days.slice(0, 12).filter(() => r() < 0.5).map(date => ({ date, tag: pick(T) })))
   const wk = addDays(weekStart(now), -7)
   await save(db, 'reviews', { id: `week-${wk}`, kind: 'week', period: wk, grade: 4, well: f ? 'Bonne patience à Londres.' : 'Good patience in London.', wrong: f ? 'Deux entrées sans plan vendredi.' : 'Two unplanned entries on Friday.', lesson: f ? 'Le vendredi, je réduis la taille.' : 'I cut size on Fridays.', goal: f ? 'Zéro trade hors plan.' : 'No off-plan trades.' })
-  await save(db, 'plans', [
+  await save(db, 'plans', [...old as Plan[],
     { date: now, pair: 'XAUUSD', bias: 'bullish', direction: 'long', entry: 2648, stop: 2640, target: 2668, strategyId: st2, accountId: main, thesis: f ? 'Attendre le balayage du plus bas asiatique.' : 'Wait for a sweep of the Asian low.', checks: s.rules.slice(0, 3), status: 'planned' },
     { date: now, pair: 'GBPUSD', bias: 'bearish', direction: 'short', entry: 1.274, stop: 1.277, target: 1.267, strategyId: st1, accountId: prop, thesis: f ? 'Cassure du range, puis retest.' : 'Range break, then retest.', checks: s.rules, status: 'planned' },
   ])

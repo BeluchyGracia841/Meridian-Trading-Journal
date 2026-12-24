@@ -54,7 +54,9 @@ export function AppProvider({ profile, onExit, children }: { profile: Profile; o
   const settings = useMemo<Settings>(() => {
     const s = all?.settings[0], d = defaultSettings(s?.lang ?? guessLang())
     const merged = { ...d, ...s }
-    return { ...merged, widgets: [...merged.widgets, ...d.widgets.filter(w => !merged.widgets.some(x => x.id === w.id))] }
+    // Blocks added since the settings were saved take their usual place, without moving the others.
+    const widgets = [...merged.widgets]; d.widgets.forEach((w, i) => { if (!widgets.some(x => x.id === w.id)) widgets.splice(i, 0, w) })
+    return { ...merged, widgets }
   }, [all?.settings])
   const [sysDark, setSysDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches), dark = settings.theme === 'dark' || (settings.theme === 'system' && sysDark)
   const latest = useRef(settings); latest.current = settings

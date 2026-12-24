@@ -23,7 +23,7 @@ export function stampNews(x: Trade, old: Partial<Trade>, events: NewsEvent[]): T
   return covered ? nearNews(x, events) : old.openedAt === x.openedAt && old.pair === x.pair ? old.news : undefined
 }
 
-const byOpenDay = (ts: Trade[]) => { const m = new Map<string, Trade[]>(); for (const x of ts) if (!isCopy(x)) { const d = x.openedAt.slice(0, 10), l = m.get(d); if (l) l.push(x); else m.set(d, [x]) } return m }
+export const byOpenDay = (ts: Trade[]) => { const m = new Map<string, Trade[]>(); for (const x of ts) if (!isCopy(x)) { const d = x.openedAt.slice(0, 10), l = m.get(d); if (l) l.push(x); else m.set(d, [x]) } return m }
 const at = (n: number, t: T) => n > 0 ? t(`${n} min before`, `${n} min avant`) : n < 0 ? t(`${-n} min after`, `${-n} min après`) : t('at the same time as', 'en même temps que')
 
 /** Compares one trade with the rules of the saved plan. Without a plan, only the missing stop and major news are looked at. */
