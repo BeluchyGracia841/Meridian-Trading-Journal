@@ -102,6 +102,9 @@ const PK = 'meridian.profiles', CK = 'meridian.current'
 export const getProfiles = (): Profile[] => { try { return JSON.parse(localStorage.getItem(PK) ?? '[]') } catch { return [] } }
 export const setProfiles = (p: Profile[]) => localStorage.setItem(PK, JSON.stringify(p))
 export const getCurrent = () => getProfiles().find(p => p.id === localStorage.getItem(CK))
+/** An invitation link opens a blank welcome screen, even where a journal is already open. */
+export const INVITE = 'invitation'
+export const isInvite = () => new URLSearchParams(location.search).has(INVITE)
 export const setCurrent = (id: string | null) => id ? localStorage.setItem(CK, id) : localStorage.removeItem(CK)
 export function upsertProfile(p: Profile) { setProfiles([...getProfiles().filter(x => x.id !== p.id), p]) }
 export async function deleteProfile(id: string) {

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowDown, ArrowUp, Download, FileSpreadsheet, FileText, LogOut, Plus, Printer, RefreshCw, Table2, Trash2, Upload } from 'lucide-react'
+import { ArrowDown, ArrowUp, Download, FileSpreadsheet, FileText, LogOut, Plus, Share2, Printer, RefreshCw, Table2, Trash2, Upload } from 'lucide-react'
 import { ACCENTS, useApp } from '../lib/app'
-import { deleteProfile, exportBackup, getProfiles, importBackup, JournalDB, upsertProfile } from '../lib/db'
+import { deleteProfile, exportBackup, getProfiles, importBackup, INVITE, JournalDB, upsertProfile } from '../lib/db'
 import { csvReport, excelReport, pdfReport, type ReportInput } from '../lib/report'
 import { fx, addDays, computeStats, equityCurve, groupBy, parseDay, today, tradeDay, weekStart } from '../lib/stats'
 import { pendingCount, supabase } from '../lib/sync'
@@ -35,9 +35,15 @@ export function ProfilePage() {
     }
     signOut()
   }
+  const link = `${location.origin}/?${INVITE}`
+  const share = async () => {
+    try { if (navigator.share) await navigator.share({ title: 'Meridian', text: t('A free trading journal. Create yours:', 'Un journal de trading gratuit. Crée le tien :'), url: link }); else { await navigator.clipboard.writeText(link); toast(t('Link copied', 'Lien copié')) } }
+    catch (e) { if ((e as Error).name !== 'AbortError') toast(t('Select the link and copy it.', 'Sélectionne le lien et copie-le.')) }
+  }
   const del = async () => { if (await ask(t('Delete this journal from the device?', 'Supprimer ce journal de l’appareil ?'), profile.kind === 'cloud' ? t('The online copy stays. Changes not yet synced are lost.', 'La copie en ligne reste. Les modifications non synchronisées sont perdues.') : t(`${data.trades.length} trades and all their screenshots are erased. Without a backup, this cannot be undone.`, `${data.trades.length} trades et toutes leurs captures seront effacés. Sans sauvegarde, c’est irréversible.`), t('Delete the journal', 'Supprimer le journal'))) { db.close(); await deleteProfile(profile.id); signOut() } }
   const copy = async (id: string) => { const src = new JournalDB(id), b = await exportBackup(src); src.close(); const n = await importBackup(db, b); toast(t(`${n} items copied`, `${n} éléments copiés`)) }
   return <Page title={t('Profile', 'Profil')}><div className="grid g2"><Card title={t('You', 'Toi')}><form className="stack" onSubmit={(e: FormEvent) => { e.preventDefault(); upsertProfile({ ...profile, name: name.trim() }); location.reload() }}><Field label={t('Name', 'Nom')}><input required maxLength={40} value={name} onChange={e => setName(e.target.value)} /></Field>{profile.email && <p className="muted">{profile.email}</p>}<Btn type="submit" disabled={name.trim() === profile.name || !name.trim()} style={{ justifySelf: 'start' }}>{t('Save name', 'Enregistrer le nom')}</Btn></form></Card><Card title={t('This journal', 'Ce journal')}><div className="stack"><div className="stats"><Stat label="Trades" value={data.trades.length} /><Stat label={t('Accounts', 'Comptes')} value={data.accounts.length} /><Stat label={t('Reviews', 'Bilans')} value={data.reviews.length} /></div><p className="muted">{profile.kind === 'cloud' ? t('Online account, copied on this device for offline use.', 'Compte en ligne, copié sur cet appareil pour l’usage hors ligne.') : t('Stored only in this browser. Several people can each have a journal here, but there is no password between them.', 'Stocké uniquement dans ce navigateur. Plusieurs personnes peuvent y avoir chacune un journal, mais sans mot de passe entre elles.')}</p><div className="row"><Btn icon={LogOut} onClick={leave}>{profile.kind === 'cloud' ? t('Sign out', 'Me déconnecter') : t('Switch journal', 'Changer de journal')}</Btn><Btn className="danger" icon={Trash2} onClick={del}>{t('Delete from this device', 'Supprimer de cet appareil')}</Btn></div></div></Card></div>
+    <Card title={t('Invite a trader', 'Inviter un trader')}><div className="stack"><p>{t('This link opens a blank welcome screen. Each person creates their own journal and never sees yours.', 'Ce lien ouvre un accueil vierge. Chaque personne crée son propre journal et ne voit jamais le tien.')}</p><div className="row"><input readOnly aria-label={t('Invitation link', 'Lien d’invitation')} style={{ maxWidth: 460 }} value={link} onFocus={e => e.target.select()} /><Btn kind="primary" icon={Share2} onClick={share}>{t('Share the link', 'Partager le lien')}</Btn></div></div></Card>
     {profile.kind === 'cloud' && others.length > 0 && <Card title={t('Bring in a journal from this device', 'Reprendre un journal de cet appareil')}><div className="list">{others.map(p => <div key={p.id} className="row between"><span>{p.name}</span><Btn onClick={() => copy(p.id)}>{t('Copy into my account', 'Copier dans mon compte')}</Btn></div>)}</div></Card>}</Page>
 }
 

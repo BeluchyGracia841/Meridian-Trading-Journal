@@ -4,7 +4,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import '@fontsource-variable/archivo/wdth.css'
 import './styles.css'
 import { AppProvider } from './lib/app'
-import { getCurrent, setCurrent, type Profile } from './lib/db'
+import { getCurrent, isInvite, setCurrent, type Profile } from './lib/db'
 import { Shell } from './ui/Shell'
 import { Gate } from './pages/Gate'
 
@@ -19,8 +19,8 @@ const pages = {
   '/reports': lazy(async () => ({ default: (await s()).Reports })), '/profile': lazy(async () => ({ default: (await s()).ProfilePage })), '/sync': lazy(async () => ({ default: (await s()).SyncPage })), '/settings': lazy(async () => ({ default: (await s()).SettingsPage })),
 }
 function App() {
-  const [profile, setProfile] = useState<Profile | undefined>(getCurrent)
-  if (!profile) return <Gate onEnter={setProfile} />
+  const [profile, setProfile] = useState<Profile | undefined>(() => isInvite() ? undefined : getCurrent())
+  if (!profile) return <Gate onEnter={p => { if (isInvite()) history.replaceState(null, '', '/'); setProfile(p) }} />
   return <AppProvider key={profile.id} profile={profile} onExit={() => { setCurrent(null); setProfile(undefined) }}><Shell><Routes>{Object.entries(pages).map(([p, C]) => <Route key={p} path={p} element={<C />} />)}<Route path="*" element={<Home />} /></Routes></Shell></AppProvider>
 }
 createRoot(document.getElementById('root')!).render(<BrowserRouter><App /></BrowserRouter>)
