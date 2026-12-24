@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { computeStats, rBuckets, sessionAt, weekStart } from '../src/lib/stats'
 import { dailyRisk, INSTRUMENTS, monteCarlo, pipValue, positionSize } from '../src/lib/risk'
+import { phaseStats, propAdvice, propBrief, propReport, propReview } from '../src/lib/propCoach'
 import { bestRisk, nextPhase, propAlerts, propPlan, propStatus, propTotals, propWarnings } from '../src/lib/prop'
 import { btStats, parseCandles, runAuto, stepPosition, syntheticCandles } from '../src/lib/backtest'
 import { parseCSV, parseTrades, toCSV } from '../src/lib/csv'
@@ -79,5 +80,32 @@ describe('prop firm manager', () => {
     const a = { ...acc({ firm: 'F' }), ended: { result: 'passed' as const, day } }, v = { ...a, ...nextPhase(a, day, t), id: 'b', ended: undefined }, f = { ...v, ...nextPhase(v, day, t), id: 'c' }, lost = { ...acc({ firm: 'F' }), id: 'd', ended: { result: 'failed' as const, day } }
     expect([v.prop!.phase, v.prop!.targetPct, v.name]).toEqual(['verification', 5, 'x · Verification']); expect([f.prop!.phase, f.prop!.targetPct, f.name]).toEqual(['funded', 0, 'x · Funded']); expect(nextPhase(f, day, t)).toBeNull()
     const s = propTotals([a, v, f, lost], [pay(500, day, { kind: 'fee' }), pay(900, day, { accountId: 'c' })]); expect([s.bought, s.funded, s.rate, s.fees, s.paid]).toEqual([2, 1, .5, 500, 900])
+  })
+})
+
+describe('prop firm coach and report', () => {
+  const m = (n: number) => String(Math.round(n)), ctx = (trades: any[], now = '2026-03-06T10:00', o: object = {}): any => ({ trades, payouts: [], settings: { riskPct: 1, pairs: ['XAUUSD'] }, events: [], now, t: (e: string) => e, money: m, ...o }), text = (l: { text: string }[]) => l.map(x => x.text).join('|')
+  const pay = (amount: number, date: string): any => ({ id: date, accountId: 'a', kind: 'payout', status: 'received', amount, date })
+  it('advises by phase and by rule', () => {
+    const at = Date.parse('2026-03-06T14:30'), ev = { events: [{ title: 'NFP', currency: 'USD', at, impact: 'High', forecast: '', previous: '' }] }
+    const e = text(propAdvice(acc({ newsMinutes: 2, trailing: true }), ctx([tr(2000)], undefined, ev))); expect(e).toContain('25% of the target'); expect(e).toContain('6000 to go: about 3 winning trades at 2.0R'); expect(e).toContain('no trade 2 min either side, your firm forbids it'); expect(e).toContain('now sits at 92000'); expect(e).not.toContain('Verification')
+    expect(text(propAdvice(acc({ phase: 'verification' }), ctx([])))).toContain('Verification')
+    const f = text(propAdvice(acc({ phase: 'funded', targetPct: 0 }), ctx([tr(5000)]))); expect(f).toContain('no target to reach'); expect(f).toContain('you keep 10000 of room')
+    expect(text(propAdvice(acc({ phase: 'funded', targetPct: 0, trailing: true, lock: true }), ctx([tr(12000)])))).toContain('Do not withdraw everything: only 0')
+    expect(propAdvice(acc(), ctx([tr(-10000)])).length).toBe(1)
+  })
+  it('reviews trades against the firm’s rules', () => {
+    const a = acc({ newsMinutes: 5, maxLots: 2, noWeekend: true }), ts = [tr(100, '2026-03-02', { news: { title: 'CPI', min: 3 } }), tr(100, '2026-03-02', { size: 3 }), tr(-4000, '2026-03-03', { risk: 4000, ignored: ['x'] }), tr(50, '2026-03-09', { openedAt: '2026-03-06T10:00', closedAt: '2026-03-09T10:00' })], r = text(propReview(a, ts, ctx(ts)))
+    for (const x of ['too close to major news', 'above the 2 lots', 'over a weekend', '80% of the daily limit', 'more than a third', 'against the coach']) expect(r).toContain(x)
+    expect(r).not.toContain('No breach'); expect(text(propReview(acc(), [tr(1), tr(2), tr(3)], ctx([])))).toContain('No breach')
+  })
+  it('balances the report of a week, payouts included', () => {
+    const a = acc({ phase: 'funded', targetPct: 0, splitPct: 80 }), ts = [tr(3000, '2026-02-25'), tr(1000), tr(-400, '2026-03-05'), tr(999, '2026-03-10')], r = propReport(a, '2026-03-02', '2026-03-08', ctx(ts, '2026-03-12T10:00', { payouts: [pay(800, '2026-03-03')] }))
+    expect([r.opening, r.stats.net, r.withdrawn, r.received, r.closing]).toEqual([103000, 600, 1000, 800, 102600]); expect(r.trades.map(x => x.balance)).toEqual([104000, 102600]); expect(r.days.map(d => d.pnl)).toEqual([1000, -400]); expect(text(r.coach)).not.toContain('Last trade')
+    const next = propReport(a, '2026-03-09', '2026-03-15', ctx(ts, '2026-03-12T10:00', { payouts: [pay(800, '2026-03-03')] })); expect(next.opening).toBe(r.closing); expect(next.closing).toBe(propStatus(a, ts, '2026-03-12', [pay(800, '2026-03-03')]).equity)
+  })
+  it('compares phases and puts the urgent account first', () => {
+    const b = { ...acc({ phase: 'funded', targetPct: 0 }), id: 'b', name: 'y' }, ts = [tr(500), tr(-9000, '2026-03-02', { accountId: 'b' })]
+    expect(phaseStats([acc(), b], ts).map(x => [x.phase, x.s.net])).toEqual([['evaluation', 500], ['funded', -9000]]); expect(propBrief([acc(), b], ctx(ts), { n: 2, fees: 900 }).map(x => x.text[0])).toEqual(['y', 'x', '2'])
   })
 })

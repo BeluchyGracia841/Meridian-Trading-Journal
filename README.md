@@ -52,6 +52,9 @@ Si un trade sort du plan, des règles de la prop firm ou tombe près d'une annon
 - Vue d'ensemble de tous les challenges : capital financé, taux de réussite, frais, retraits, bilan par firme.
 - Chaque compte affiche la perte encore possible aujourd'hui, un risque conseillé par trade, ce qu'il reste à gagner, les délais et le prochain retrait.
 - « Phase réussie » crée la phase suivante avec un solde neuf. « Compte perdu » range le compte dans Terminés, d'où il peut être recommencé ou rouvert.
+- Un coach par compte : quoi faire maintenant selon la phase et les règles de la firme, et ce que montrent les trades. En haut de page, la priorité de chaque compte.
+- Statistiques par compte et par phase : réussite, facteur de profit, drawdown, résultats par marché, session et jour.
+- Rapport financier par semaine, par mois ou sur tout le compte, à jour après chaque trade clôturé, exportable en PDF et Excel.
 - Règles facultatives : trailing bloqué au solde initial, régularité, délai, taille maximum, annonces, week-end.
 - Un retrait enregistré est la part du trader. Le solde du compte baisse aussi de la part de la firme.
 
