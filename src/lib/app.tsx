@@ -37,12 +37,13 @@ export function applyTheme(s: Pick<Settings, 'theme' | 'accent' | 'pnlColors' | 
   r.lang = s.lang; r.dataset.theme = dark ? 'dark' : 'light'; r.dataset.pnl = s.pnlColors; r.dataset.density = s.density
   const a = ACCENTS[s.accent] ?? ACCENTS.amber
   r.style.setProperty('--accent', a[dark ? 'dark' : 'light']); r.style.setProperty('--accent-3d', a.dark)
-  try { localStorage.setItem('meridian.theme', s.theme) } catch { /* private mode */ }
+  try { localStorage.setItem('meridian.theme', s.theme); localStorage.setItem('meridian.lang', s.lang) } catch { /* private mode */ }
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0F1517' : '#EEF2F1')
 }
 /** The theme last used on this device, for the welcome screen and new journals. */
 export const lastTheme = (): Settings['theme'] => { const v = localStorage.getItem('meridian.theme'); return v === 'light' || v === 'system' ? v : 'dark' }
-export const guessLang = (): 'fr' | 'en' => navigator.language.toLowerCase().startsWith('fr') ? 'fr' : 'en'
+/** The language last used on this device, else the browser's. */
+export const guessLang = (): 'fr' | 'en' => { const v = localStorage.getItem('meridian.lang'); return v === 'fr' || v === 'en' ? v : navigator.language.toLowerCase().startsWith('fr') ? 'fr' : 'en' }
 
 export function AppProvider({ profile, onExit, children }: { profile: Profile; onExit: () => void; children: ReactNode }) {
   const db = useMemo(() => new JournalDB(profile.id), [profile.id])

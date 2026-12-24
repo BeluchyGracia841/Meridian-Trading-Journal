@@ -61,6 +61,7 @@ describe('trade checks', () => {
     expect(adherence([ok, bad], c)).toEqual({ checked: 2, ok: 1, brokenNet: 300, rules: [{ rule: 'pair', n: 1, net: 300 }] })
     expect(tradeVerdict(ok, [], true, en).text).toContain('normal loss'); expect(tradeVerdict(bad, checkTrade(bad, c), true, en)).toMatchObject({ tone: 'bad' })
   })
+  it('counts a copied mistake once, with all its money', () => expect(commonMistakes([tr('08:00', -10, { mistakes: ['FOMO'], copyGroup: 'g', copyMaster: true }), tr('08:00', -20, { mistakes: ['FOMO'], copyGroup: 'g', accountId: 'b' })], '2026-03-02', '2026-03-08', '2026-02-23')[0]).toMatchObject({ n: 1, net: -30 }))
   it('knows the common mistakes in both languages', () => {
     const c = commonMistakes([tr('08:00', -10, { mistakes: ['FOMO'] }), tr('09:00', -10, { mistakes: ['FOMO', 'Revenge'] }), tr('09:00', -10, { mistakes: ['FOMO'], closedAt: '2026-02-26T10:00' })], '2026-03-02', '2026-03-08', '2026-02-23'); expect(c[0]).toMatchObject({ tag: 'FOMO', n: 2, before: 1 })
     const own = mistakeTip('My own', x => x); for (const l of ['fr', 'en'] as const) for (const m of defaultSettings(l).mistakes) expect(mistakeTip(m.tag, x => x), m.tag).not.toBe(own)

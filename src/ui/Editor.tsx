@@ -24,10 +24,11 @@ export async function compress(f: File): Promise<string> {
 export function TradeEditor({ initial }: { initial: Partial<Trade> }) {
   const { t, data, db, settings, closeEditor, toast, ask, money, accountId } = useApp()
   const accounts = data.accounts.filter(a => !a.archived || a.id === initial.accountId)
+  const usual = (id?: string) => Math.round((accounts.find(a => a.id === id)?.balance ?? 0) * settings.riskPct) / 100
   const [d, setD] = useState<Partial<Trade>>(() => {
-    const acc = initial.accountId ?? (accountId !== 'all' ? accountId : accounts[0]?.id), bal = accounts.find(a => a.id === acc)?.balance ?? 0
+    const acc = initial.accountId ?? (accountId !== 'all' ? accountId : accounts[0]?.id)
     const openedAt = initial.openedAt ?? nowLocal()
-    return { direction: 'long', mistakes: [], risk: Math.round(bal * settings.riskPct) / 100, session: sessionAt(new Date(openedAt)), ...initial, accountId: acc, openedAt }
+    return { direction: 'long', mistakes: [], risk: usual(acc), session: sessionAt(new Date(openedAt)), ...initial, accountId: acc, openedAt }
   })
   const { events } = useNews()
   const [added, setAdded] = useState<string[]>([]), [copyTo, setCopyTo] = useState<string[] | null>(null), [busy, setBusy] = useState(false)
@@ -75,7 +76,7 @@ export function TradeEditor({ initial }: { initial: Partial<Trade> }) {
     <form id="trade-form" className="stack" onSubmit={submit}>
       {d.risk! > room && <div className="note bad" role="alert">{t(`This risk is above what you can still lose today on this account (${money(room)}).`, `Ce risque dépasse ce que tu peux encore perdre aujourd’hui sur ce compte (${money(room)}).`)}</div>}
       <div className="form">
-        <Field label={t('Account', 'Compte')}><select value={d.accountId} onChange={e => { set({ accountId: e.target.value }); setCopyTo(null) }}>{accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
+        <Field label={t('Account', 'Compte')}><select value={d.accountId} onChange={e => { const id = e.target.value; /* The suggested risk follows the account; a typed one stays. */ set({ accountId: id, ...(!d.id && d.risk === usual(d.accountId) ? { risk: usual(id) } : {}) }); setCopyTo(null) }}>{accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
         <Field label={t('Market', 'Marché')}><input required list="pairs" value={d.pair ?? ''} placeholder="XAUUSD" onChange={e => set({ pair: e.target.value })} /><datalist id="pairs">{settings.pairs.map(p => <option key={p} value={p} />)}</datalist></Field>
         <div className="field"><span>Direction</span><Tabs label="Direction" value={d.direction!} onChange={direction => set({ direction })} items={[['long', 'Long'], ['short', 'Short']]} /></div>
         <Field label={t('Strategy', 'Stratégie')}><select value={d.strategyId ?? ''} onChange={e => set({ strategyId: e.target.value || undefined })}><option value="">{t('None', 'Aucune')}</option>{data.strategies.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>

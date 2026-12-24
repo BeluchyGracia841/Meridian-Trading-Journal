@@ -89,10 +89,11 @@ const TIPS: [RegExp, [string, string]][] = [
 ]
 export const mistakeTip = (tag: string, t: T) => t(...(TIPS.find(([r]) => r.test(tag))?.[1] ?? ['Write one sentence on what triggers it, and read it before each session.', 'Écris en une phrase ce qui la déclenche, et relis-la avant chaque séance.']))
 /** Mistakes tagged on trades, most frequent first, compared with the same length of time before. */
+/** A copied trade is one decision: it counts once, but its money counts in full. */
 export function commonMistakes(all: Trade[], from: string, to: string, prevFrom: string) {
-  const ts = all.filter(x => !isCopy(x)), day = (x: Trade) => tradeDay(x), now = ts.filter(x => day(x) >= from && day(x) <= to), old = ts.filter(x => day(x) >= prevFrom && day(x) < from)
+  const day = (x: Trade) => tradeDay(x), ts = all.filter(x => !isCopy(x)), now = all.filter(x => day(x) >= from && day(x) <= to), old = ts.filter(x => day(x) >= prevFrom && day(x) < from)
   const count = (l: Trade[], k: string) => l.filter(x => x.mistakes.includes(k)).length
-  return groupBy(now, x => x.mistakes).map(g => ({ tag: g.key, n: g.n, net: g.net, before: count(old, g.key) })).sort((a, b) => b.n - a.n || a.net - b.net).slice(0, 5)
+  return groupBy(now, x => x.mistakes).map(g => ({ tag: g.key, n: count(now.filter(x => !isCopy(x) && isClosed(x)), g.key), net: g.net, before: count(old, g.key) })).sort((a, b) => b.n - a.n || a.net - b.net).slice(0, 5)
 }
 
 /* ---------- One trade, and the day ahead ---------- */
@@ -121,8 +122,8 @@ export function dayBrief(c: Ctx, routines: RoutineDay[], now = new Date(), day =
   const news = c.events.filter(e => e.impact === 'High' && e.at > now.getTime() && e.at < end.getTime() && (e.currency === 'ALL' || cur.has(e.currency))), hm = (n: number) => { const d = new Date(n); return `${pad(d.getHours())}:${pad(d.getMinutes())}` }
   if (news.length) out.push({ tone: 'warn', to: '/news', text: t(`Major news today: ${news.slice(0, 3).map(e => `${hm(e.at)} ${e.currency} ${e.title}`).join(', ')}. Stay out ${r?.newsMinutes ?? NEWS_DEFAULT} min either side.`, `Annonces majeures aujourd’hui : ${news.slice(0, 3).map(e => `${hm(e.at)} ${e.currency} ${e.title}`).join(', ')}. Reste à l’écart ${r?.newsMinutes ?? NEWS_DEFAULT} min avant et après.`) })
   else if (c.events.length && now.getTime() < Math.max(...c.events.map(e => e.at))) out.push({ tone: 'good', to: '/news', text: t('No major news left today for your markets.', 'Plus d’annonce majeure aujourd’hui pour tes marchés.') })
-  const m = commonMistakes(mine, addDays(day, -29), day, addDays(day, -59))[0]
-  if (m) out.push({ tone: 'warn', to: '/mistakes', text: t(`Watch out for “${m.tag}” (${m.n} times in 30 days). ${mistakeTip(m.tag, t)}`, `Attention à « ${m.tag} » (${m.n} fois en 30 jours). ${mistakeTip(m.tag, t)}`) })
+  const m = commonMistakes(c.trades, addDays(day, -29), day, addDays(day, -59))[0]
+  if (m) out.push({ tone: 'warn', to: '/mistakes', text: t(`Watch out for “${m.tag}” (${m.n} time${m.n > 1 ? 's' : ''} in 30 days). ${mistakeTip(m.tag, t)}`, `Attention à « ${m.tag} » (${m.n} fois en 30 jours). ${mistakeTip(m.tag, t)}`) })
   const done = routineScore(routines.find(x => x.date === day), s.routine)
   if (s.routine.length && done < 1) out.push({ tone: 'warn', to: '/routine', text: t(`Your routine is ${Math.round(done * 100)}% done.`, `Ta routine est faite à ${Math.round(done * 100)} %.`) })
   return out
