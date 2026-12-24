@@ -16,7 +16,7 @@ export function wordText(xml: string) {
     return (/<w:numPr[\s/>]/.test(p) && text.trim() ? '- ' : '') + text
   }).join('\n'))
 }
-export async function readPlanFile(f: File): Promise<string> {
+export async function readPlanFile(f: File, min = 20): Promise<string> {
   if (f.size > MAX_FILE) throw 'too-big' satisfies PlanFileError
   const b = new Uint8Array(await f.arrayBuffer()), head = String.fromCharCode(...b.slice(0, 4))
   let text = ''
@@ -42,7 +42,7 @@ export async function readPlanFile(f: File): Promise<string> {
   else if (/\.(txt|md)$/i.test(f.name)) text = new TextDecoder().decode(b)
   else throw 'unsupported' satisfies PlanFileError
   text = tidy(text).slice(0, 100000)
-  if (text.length < 20) throw 'no-text' satisfies PlanFileError
+  if (text.length < min) throw 'no-text' satisfies PlanFileError
   return text
 }
 

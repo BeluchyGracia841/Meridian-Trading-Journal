@@ -9,7 +9,7 @@ Journal de trading complet, privé et bilingue (français, anglais). Il fonction
 | Famille | Contenu |
 |---|---|
 | Espace de trading | Tableau de bord, journal, plan de trade, calendrier de performance, annonces économiques, analyses |
-| Risque et capital | Calcul de position, gestion du risque, comptes, suivi de copie, prop firms (évaluation, vérification, financé), retraits |
+| Risque et capital | Calcul de position, gestion du risque, comptes, suivi de copie, prop firms (évaluation, vérification, financé), retraits et dépenses |
 | Développement du trader | Plan de trading (texte, Word, PDF), coach gratuit, psychologie, suivi des erreurs, routine, rappels, bilans de semaine et du mois |
 | Laboratoire | Backtesting (replay et test de règles), stratégies, formation, galerie de captures |
 | Rapports | PDF, Excel, CSV, impression, et un fichier Excel par trade depuis le journal |
@@ -57,6 +57,13 @@ Si un trade sort du plan, des règles de la prop firm ou tombe près d'une annon
 - Rapport financier par semaine, par mois ou sur tout le compte, à jour après chaque trade clôturé, exportable en PDF et Excel.
 - Règles facultatives : trailing bloqué au solde initial, régularité, délai, taille maximum, annonces, week-end.
 - Un retrait enregistré est la part du trader. Le solde du compte baisse aussi de la part de la firme.
+
+## Retraits
+
+- **Coach** : profit de chaque compte, part du trader après le partage de la firme, maximum prudent, date possible et montant conseillé. Les comptes financés passent d'abord ; un compte propre garde la moitié de son profit. Un challenge ne compte pas, son profit est virtuel. Le trader reste libre d'enregistrer n'importe quel montant.
+- **Mes dépenses** : import Excel (.xlsx), Word (.docx), PDF ou CSV, ou texte libre (« Je paie 800 de loyer et 60 par semaine de transport »). Les lignes trouvées sont vérifiées avant d'être enregistrées. Les fichiers sont lus sur l'appareil et ne sont pas conservés.
+- **Répartition** : un exemple qui paie d'abord les impôts mis de côté et les dépenses par ordre d'importance, puis partage le reste entre épargne, trading et argent libre. Les pourcentages se règlent.
+- **Historique et rapport** : par semaine ou par mois, prop firms, comptes propres ou tous, en PDF et Excel.
 
 ## Annonces et rappels
 

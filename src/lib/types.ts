@@ -85,6 +85,11 @@ export interface CheckIn extends Row { date: string; sleep: number; stress: numb
 export interface Review extends Row { kind: 'week' | 'month'; period: string; well: string; wrong: string; lesson: string; goal: string; grade: number }
 export interface Lesson extends Row { title: string; category: string; url?: string; content: string; status: 'todo' | 'learning' | 'mastered' }
 export interface Payout extends Row { date: string; accountId: string; kind: 'payout' | 'fee'; amount: number; status: 'pending' | 'received'; note?: string }
+export type ExpenseCategory = 'housing' | 'food' | 'bills' | 'transport' | 'family' | 'debt' | 'trading' | 'other'
+/** A living cost. Without `month` (YYYY-MM) it comes back every month. */
+export interface Expense extends Row { label: string; amount: number; category: ExpenseCategory; month?: string }
+/** Other monthly income, and how a payout is shared, in %. What is left is free to spend. */
+export interface Budget { income: number; tax: number; save: number; trade: number }
 export interface Shot extends Row { tradeId: string; data: string; caption?: string }
 export interface BtTrade { direction: Direction; entryTime: number; exitTime: number; entry: number; stop: number; target: number; exit: number; r: number }
 export interface Backtest extends Row { name: string; market: string; source: 'replay' | 'auto'; synthetic: boolean; strategy: string; from: number; to: number; trades: BtTrade[]; notes?: string }
@@ -120,11 +125,12 @@ export interface Settings extends Row {
   pairs: string[]
   motion: 'full' | 'calm' | 'off'
   reminders: Reminders
+  budget?: Budget
 }
 
 export interface Tables {
   trades: Trade; accounts: Account; strategies: Strategy; plans: Plan; mistakes: MistakeLog; routines: RoutineDay
-  checkins: CheckIn; reviews: Review; lessons: Lesson; payouts: Payout; shots: Shot; backtests: Backtest; tplan: TradingPlan; files: PlanFile; settings: Settings
+  checkins: CheckIn; reviews: Review; lessons: Lesson; payouts: Payout; expenses: Expense; shots: Shot; backtests: Backtest; tplan: TradingPlan; files: PlanFile; settings: Settings
 }
 export type Collection = keyof Tables
-export const COLLECTIONS: Collection[] = ['trades', 'accounts', 'strategies', 'plans', 'mistakes', 'routines', 'checkins', 'reviews', 'lessons', 'payouts', 'shots', 'backtests', 'tplan', 'files', 'settings']
+export const COLLECTIONS: Collection[] = ['trades', 'accounts', 'strategies', 'plans', 'mistakes', 'routines', 'checkins', 'reviews', 'lessons', 'payouts', 'expenses', 'shots', 'backtests', 'tplan', 'files', 'settings']
