@@ -98,3 +98,6 @@ input:not([type=checkbox]):not([type=range]):not([type=file]):not([type=color]),
 
 .whoami{position:sticky;bottom:-18px;z-index:1;margin:auto 0 -18px;display:grid;gap:8px;padding:12px 0 18px;border-top:1px solid var(--line);background:var(--side)}.whoami>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;padding:0 4px}.code{font:600 1.15rem/1.4 ui-monospace,Consolas,monospace;letter-spacing:.04em;padding:14px 16px;border-radius:10px;border:1px dashed var(--accent);user-select:all;overflow-wrap:anywhere}
 .toast:empty{display:none}
+.btn.mini{padding:4px 10px;font-size:.84rem;gap:6px}.reasons{display:grid;gap:14px;list-style:none;padding:0;margin:0}.reasons li{display:flex;gap:12px;align-items:flex-start}.reasons svg{flex:none;margin-top:3px;color:var(--loss)}.reasons .hint svg{color:var(--muted)}.reasons p{margin:2px 0 0}
+.more>summary{cursor:pointer;font-weight:600;padding:4px 0}.more[open]>summary{margin-bottom:12px}
+th.stick,td.stick{position:sticky;right:0;background:var(--surface);text-align:right}

@@ -34,6 +34,8 @@ export interface Trade extends Row {
   copyMaster?: boolean
   /** Major announcement near the entry; minutes from the entry to it. */
   news?: { title: string; min: number }
+  /** What the coach said when the trader chose to save the trade anyway. */
+  ignored?: string[]
 }
 
 export interface PropRules {
@@ -46,6 +48,17 @@ export interface PropRules {
   minDays: number
   consistencyPct: number
   splitPct: number
+  /** The trailing limit stops rising once it reaches the starting balance. */
+  lock?: boolean
+  start?: string
+  /** Calendar days allowed, 0 for no limit. */
+  maxDays?: number
+  /** Days between two payouts. */
+  payoutDays?: number
+  maxLots?: number
+  /** No entry this many minutes around major news. */
+  newsMinutes?: number
+  noWeekend?: boolean
 }
 export interface Account extends Row {
   name: string
@@ -55,6 +68,9 @@ export interface Account extends Row {
   archived?: boolean
   copyFrom?: string
   copyRatio?: number
+  /** How a prop phase ended, and the phase it came from. */
+  ended?: { result: 'passed' | 'failed' | 'closed'; day: string }
+  fromId?: string
   prop?: PropRules
 }
 export interface Strategy extends Row { name: string; description: string; rules: string[]; timeframe?: string; markets?: string }

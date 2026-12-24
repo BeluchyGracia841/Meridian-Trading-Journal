@@ -9,10 +9,10 @@ Journal de trading complet, privé et bilingue (français, anglais). Il fonction
 | Famille | Contenu |
 |---|---|
 | Espace de trading | Tableau de bord, journal, plan de trade, calendrier de performance, annonces économiques, analyses |
-| Risque et capital | Calcul de position, gestion du risque, comptes, suivi de copie, prop firms, retraits |
+| Risque et capital | Calcul de position, gestion du risque, comptes, suivi de copie, prop firms (évaluation, vérification, financé), retraits |
 | Développement du trader | Plan de trading (texte, Word, PDF), coach gratuit, psychologie, suivi des erreurs, routine, rappels, bilans de semaine et du mois |
 | Laboratoire | Backtesting (replay et test de règles), stratégies, formation, galerie de captures |
-| Rapports | PDF, Excel, CSV, impression |
+| Rapports | PDF, Excel, CSV, impression, et un fichier Excel par trade depuis le journal |
 | Utilisateur et système | Comptes avec mot de passe, hors ligne, sauvegarde, personnalisation |
 
 Chaque page a son décor 3D animé. Réglages permet de le figer ou de le couper. Le bouton soleil ou lune change de thème.
@@ -44,6 +44,16 @@ Il n'y a rien d'autre à régler : chaque personne crée son compte (nom d'utili
 - **Le coach** compare tes trades à ce plan, suit tes erreurs courantes, tient compte des annonces majeures et te conseille pendant la saisie d'un trade.
 
 Le coach applique des règles fixes sur l'appareil. Il est gratuit, fonctionne sans clé et n'envoie rien. Ce n'est pas une IA générative : il ne comprend pas le texte libre au-delà des règles repérées.
+
+Si un trade sort du plan, des règles de la prop firm ou tombe près d'une annonce majeure, le coach affiche ses raisons avant l'enregistrement. Le trader peut revoir le trade ou le prendre quand même : l'avis reste alors noté avec le trade.
+
+## Prop firms
+
+- Vue d'ensemble de tous les challenges : capital financé, taux de réussite, frais, retraits, bilan par firme.
+- Chaque compte affiche la perte encore possible aujourd'hui, un risque conseillé par trade, ce qu'il reste à gagner, les délais et le prochain retrait.
+- « Phase réussie » crée la phase suivante avec un solde neuf. « Compte perdu » range le compte dans Terminés, d'où il peut être recommencé ou rouvert.
+- Règles facultatives : trailing bloqué au solde initial, régularité, délai, taille maximum, annonces, week-end.
+- Un retrait enregistré est la part du trader. Le solde du compte baisse aussi de la part de la firme.
 
 ## Annonces et rappels
 

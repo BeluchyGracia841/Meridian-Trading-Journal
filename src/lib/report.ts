@@ -26,6 +26,34 @@ export async function excelReport(i: ReportInput): Promise<Blob> {
     { sheet: i.t('Breakdown', 'Détail'), columns: [{ width: 26 }, { width: 12 }, { width: 14 }, { width: 14 }, { width: 14 }], data: [...group(i.t('Market', 'Marché'), groupBy(i.trades, x => x.pair)), ...group('Session', groupBy(i.trades, x => x.session)), ...group(i.t('Strategy', 'Stratégie'), groupBy(i.trades, x => n[x.strategyId!]))] },
   ] as any).toBlob()
 }
+export interface SheetImage { content: Blob; width: number; height: number }
+/** One trade on one readable sheet, with its screenshots below. */
+export async function excelTrade(x: Trade, i: Omit<ReportInput, 'trades' | 'title' | 'period' | 'owner' | 'money'>, more: { emotion?: string; coach: string[]; images: SheetImage[] }): Promise<Blob> {
+  const { default: write } = await import('write-excel-file/browser'), { t } = i, n = names({ ...i, trades: [x] } as ReportInput), r = rOf(x), win = (x.pnl ?? 0) > 0, r2 = (v?: number) => v === undefined ? undefined : Math.round(v * 100) / 100
+  const rr = x.entry && x.stop && x.target && x.entry !== x.stop ? Math.abs(x.target - x.entry) / Math.abs(x.entry - x.stop) : undefined, mins = x.closedAt ? Math.round((Date.parse(x.closedAt) - Date.parse(x.openedAt)) / 60000) : undefined
+  const balance = i.accounts.find(a => a.id === x.accountId)?.balance, data: any[][] = []
+  const head = (l: string) => { if (data.length > 1) data.push([]); data.push([{ value: l, fontWeight: 'bold', backgroundColor: '#E4EAE9', span: 2 }, null]) }
+  const row = (l: string, v: string | number | undefined | null, style = {}) => { if (v === undefined || v === null || v === '') return; data.push([{ value: l, textColor: '#566669', alignVertical: 'top' }, typeof v === 'number' ? { value: v, type: Number, align: 'left', ...style } : { value: v, type: String, wrap: true, alignVertical: 'top', ...style }]) }
+  data.push([{ value: `${x.pair} · ${x.direction === 'long' ? 'Long' : 'Short'}`, fontWeight: 'bold', fontSize: 16, span: 2, height: 28 }, null])
+  head(t('Result', 'Résultat'))
+  row(t('Status', 'Statut'), x.pnl === undefined ? t('Open', 'Ouvert') : win ? t('Win', 'Gagné') : x.pnl < 0 ? t('Loss', 'Perdu') : 'Break-even', { fontWeight: 'bold' })
+  row(`P&L (${i.currency})`, r2(x.pnl), { fontWeight: 'bold', textColor: win ? '#1B7F5A' : (x.pnl ?? 0) < 0 ? '#B3392F' : '#152023', format: '#,##0.00' }); row('R', r2(r), { format: '0.00' })
+  head(t('Position', 'Position'))
+  row(t('Entry', 'Entrée'), x.entry); row('Stop', x.stop); row(t('Target', 'Objectif'), x.target); row(t('Exit', 'Sortie'), x.exit); row(t('Size (lots)', 'Taille (lots)'), x.size)
+  row(`${t('Risk', 'Risque')} (${i.currency})`, r2(x.risk), { format: '#,##0.00' }); row(t('Risk (% of balance)', 'Risque (% du solde)'), balance ? r2(x.risk / balance * 100) : undefined); row(t('Planned ratio', 'Ratio prévu'), rr && `1:${fx(rr, 2)}`)
+  head(t('Context', 'Contexte'))
+  row(t('Account', 'Compte'), n[x.accountId]); row(t('Strategy', 'Stratégie'), n[x.strategyId!]); row(t('Opened', 'Ouverture'), x.openedAt.replace('T', ' ')); row(t('Closed', 'Clôture'), x.closedAt?.replace('T', ' ')); row(t('Length (minutes)', 'Durée (minutes)'), mins); row('Session', x.session === 'Off-hours' ? t('Off-hours', 'Hors session') : x.session); row(t('Major news nearby', 'Annonce majeure proche'), x.news && `${x.news.title} (${x.news.min} min)`)
+  if (x.followedPlan !== undefined || x.mistakes.length || more.emotion || x.confidence) {
+    head(t('Discipline', 'Discipline'))
+    row(t('Followed the plan', 'Plan suivi'), x.followedPlan === undefined ? undefined : x.followedPlan ? t('Yes', 'Oui') : t('No', 'Non')); row(t('Mistakes', 'Erreurs'), x.mistakes.join(', ')); row(t('Emotion', 'Émotion'), more.emotion); row(t('Confidence', 'Confiance'), x.confidence ? `${x.confidence} / 5` : undefined)
+  }
+  if (more.coach.length) { head('Coach'); more.coach.forEach((c, k) => row(k ? ' ' : x.ignored?.length ? t('Warned before saving', 'Prévenu avant d’enregistrer') : t('Remarks', 'Remarques'), c)) }
+  if (x.before || x.during || x.after || x.notes) { head('Notes'); row(t('Before', 'Avant'), x.before); row(t('During', 'Pendant'), x.during); row(t('After', 'Après'), x.after); row('Notes', x.notes) }
+  if (more.images.length) head(t('Screenshots', 'Captures'))
+  let at = data.length + 1
+  const images = more.images.map(p => { const width = 620, height = Math.round(width * p.height / p.width), row = at; at += Math.ceil(height / 20) + 1; return { content: p.content, contentType: p.content.type, width, height, dpi: 96, anchor: { row, column: 1 } } })
+  return write(data as any, { sheet: 'Trade', columns: [{ width: 30 }, { width: 64 }], showGridLines: false, ...(images.length ? { images } : {}) } as any).toBlob()
+}
 /** The built-in PDF fonts are Latin-1: swap the few characters they lack. */
 export const latin = (s: string) => s.replace(/[\u202F\u00A0\u2009]/g, ' ').replace(/−/g, '-').replace(/’/g, "'").replace(/∞/g, 'inf.').replace(/[^\x20-\x7E\u00A1-\u00FF€–]/g, '')
 export async function pdfReport(i: ReportInput): Promise<Blob> {

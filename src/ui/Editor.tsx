@@ -1,16 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Bot, ImagePlus, Trash2, X } from 'lucide-react'
+import { AlertTriangle, Bot, FileSpreadsheet, ImagePlus, Trash2, X } from 'lucide-react'
 import { useApp } from '../lib/app'
 import { remove, removeTrades, save, uid } from '../lib/db'
-import { lossOn, propStatus } from '../lib/risk'
-import { checkTrade, newTradeHints, stampNews } from '../lib/advisor'
+import { lossOn } from '../lib/risk'
+import { propWarnings } from '../lib/prop'
+import { checkTrade, newTradeHints, ruleTip, stampNews } from '../lib/advisor'
 import { useNews } from '../lib/news'
 import { fx, nowLocal, outcome, rOf, sessionAt } from '../lib/stats'
+import { EMOTIONS } from './emotions'
+import { useTradeExport } from './exportTrade'
 import type { Emotion, Session, Trade } from '../lib/types'
 import { Btn, Check, Field, Modal, Num, Scale, Tabs, Tag } from './kit'
 
-export const EMOTIONS: Record<Emotion, [string, string]> = { calm: ['Calm', 'Calme'], confident: ['Confident', 'Confiant'], anxious: ['Anxious', 'Anxieux'], fomo: ['FOMO', 'FOMO'], frustrated: ['Frustrated', 'Frustré'], euphoric: ['Euphoric', 'Euphorique'], tired: ['Tired', 'Fatigué'] }
+export { EMOTIONS }
 export const SESSIONS: Session[] = ['Tokyo', 'London', 'New York', 'Off-hours']
 
 /** Screenshots are resized and stored as WebP: about 100 to 250 KB each. */
@@ -31,7 +34,7 @@ export function TradeEditor({ initial }: { initial: Partial<Trade> }) {
     return { direction: 'long', mistakes: [], risk: usual(acc), session: sessionAt(new Date(openedAt)), ...initial, accountId: acc, openedAt }
   })
   const { events } = useNews()
-  const [added, setAdded] = useState<string[]>([]), [copyTo, setCopyTo] = useState<string[] | null>(null), [busy, setBusy] = useState(false)
+  const [added, setAdded] = useState<string[]>([]), [copyTo, setCopyTo] = useState<string[] | null>(null), [busy, setBusy] = useState(false), [warn, setWarn] = useState(false), toExcel = useTradeExport()
   const set = (p: Partial<Trade>) => setD(x => ({ ...x, ...p }))
   const shots = useLiveQuery(async () => initial.id ? (await db.of('shots').where('tradeId').equals(initial.id).toArray()).filter(s => !s.deleted) : [], [initial.id]) ?? []
   const addFiles = async (files: Iterable<File>) => {
@@ -43,21 +46,30 @@ export function TradeEditor({ initial }: { initial: Partial<Trade> }) {
   })
   const followers = accounts.filter(a => a.copyFrom === d.accountId), copies = copyTo ?? followers.map(a => a.id)
   const acc = accounts.find(a => a.id === d.accountId), R = rOf(d as Trade), day = (d.openedAt ?? '').slice(0, 10)
-  const room = !initial.id && acc ? (acc.prop ? Math.min(propStatus(acc, data.trades, day).dailyRoom, propStatus(acc, data.trades, day).room) : Math.max(0, acc.balance * settings.dailyLossPct / 100 - lossOn(data.trades.filter(x => x.accountId === acc.id), day))) : Infinity
+  const room = !initial.id && acc ? (acc.prop ? Infinity : Math.max(0, acc.balance * settings.dailyLossPct / 100 - lossOn(data.trades.filter(x => x.accountId === acc.id), day))) : Infinity
   const rr = d.entry && d.stop && d.target && d.entry !== d.stop ? Math.abs(d.target - d.entry) / Math.abs(d.entry - d.stop) : null
   const badStop = !!d.entry && !!d.stop && (d.direction === 'long' ? d.stop >= d.entry : d.stop <= d.entry)
 
-  // The coach reads the trade while it is typed. It advises and never blocks.
+  // The coach reads the trade while it is typed, and asks once before saving one that breaks a rule. It never blocks.
   const plan = data.tplan.find(p => p.id === 'main'), ctx = { plan, settings, accounts: data.accounts, trades: data.trades, events, t }
   const typed = { ...d, id: d.id ?? '', pair: (d.pair ?? '').trim(), risk: d.risk ?? 0 } as Trade, ready = !!typed.pair && !!d.openedAt
-  const breaches = ready ? checkTrade(typed, ctx) : [], hints = ready && !d.id ? newTradeHints(typed, ctx, n => money(n)) : [], advice = [...breaches.map(b => b.text), ...hints]
+  const breaches = ready ? checkTrade(typed, ctx) : [], hints = ready && !d.id ? newTradeHints(typed, ctx, n => money(n)) : [], firm = (x: Trade) => accounts.filter(a => a.prop && (a.id === x.accountId || (!d.id && copies.includes(a.id)))).flatMap(a => { const k = a.id === x.accountId ? 1 : a.copyRatio ?? 1; return propWarnings({ ...x, accountId: a.id, risk: x.risk * k, size: x.size && x.size * k }, a, data.trades, data.payouts, events, t, n => money(n)) })
+  const reasons: { text: string; tip?: string }[] = !ready ? [] : [...breaches.map(b => ({ text: b.text, tip: ruleTip(b.rule, t) })), ...firm(typed).map(text => ({ text })),
+    ...(badStop ? [{ text: t('The stop is on the wrong side of the entry.', 'Le stop est du mauvais côté de l’entrée.') }] : []),
+    ...(typed.risk > room && !breaches.some(b => b.rule === 'dayloss') ? [{ text: t(`This risk is above what you can still lose today on this account (${money(room)}).`, `Ce risque dépasse ce que tu peux encore perdre aujourd’hui sur ce compte (${money(room)}).`) }] : [])]
+  const advice = [...reasons.map(r => r.text), ...hints], over = typed.pnl !== undefined
+  /** A saved trade is only questioned again while open, and only for something new. */
+  const mustAsk = () => { if (!d.id) return reasons.length > 0; if (over) return false; const seen = new Set([...(d.ignored ?? []), ...checkTrade(initial as Trade, ctx).map(b => b.text), ...firm(initial as Trade)]); return reasons.some(r => !seen.has(r.text)) }
 
-  const submit = async (e: FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault(); if (busy || !d.accountId) return
     if (d.closedAt && d.closedAt < d.openedAt!) return toast(t('The exit time is before the entry time.', 'L’heure de sortie précède l’heure d’entrée.'))
-    setBusy(true)
+    if (mustAsk()) setWarn(true); else void store()
+  }
+  const store = async (ignored = d.ignored) => {
+    setWarn(false); setBusy(true)
     const id = d.id ?? uid(), group = !d.id && copies.length ? uid() : d.copyGroup
-    const base = { ...d, id, pair: d.pair!.trim().toUpperCase(), risk: d.risk ?? 0, copyGroup: group, copyMaster: !d.id && group ? true : d.copyMaster, news: stampNews(typed, initial, events) } as Trade
+    const base = { ...d, id, pair: d.pair!.trim().toUpperCase(), risk: d.risk ?? 0, copyGroup: group, copyMaster: !d.id && group ? true : d.copyMaster, news: stampNews(typed, initial, events), ignored } as Trade
     const rows = [base]
     if (!d.id) for (const cid of copies) {
       const k = accounts.find(a => a.id === cid)?.copyRatio ?? 1
@@ -70,11 +82,11 @@ export function TradeEditor({ initial }: { initial: Partial<Trade> }) {
     } catch { setBusy(false); toast(t('Not saved: this browser’s storage is full or blocked.', 'Non enregistré : le stockage du navigateur est plein ou bloqué.')) }
   }
   if (!accounts.length) return <Modal title={t('New trade', 'Nouveau trade')} onClose={closeEditor}><p>{t('Create a trading account first. Every trade belongs to one.', 'Crée d’abord un compte de trading. Chaque trade y est rattaché.')}</p><a className="btn primary" href="/accounts" style={{ justifySelf: 'start' }}>{t('Create an account', 'Créer un compte')}</a></Modal>
-  return <Modal wide title={d.id ? `${d.pair}` : t('New trade', 'Nouveau trade')} onClose={closeEditor} footer={<>
+  return <><Modal wide title={d.id ? `${d.pair}` : t('New trade', 'Nouveau trade')} onClose={closeEditor} footer={<>
     {d.id && <Btn kind="quiet" className="danger" icon={Trash2} style={{ marginRight: 'auto' }} onClick={async () => { if (await ask(t('Delete this trade?', 'Supprimer ce trade ?'), t('Its screenshots are deleted too. This cannot be undone.', 'Ses captures seront aussi supprimées. C’est irréversible.'), t('Delete trade', 'Supprimer le trade'))) { await removeTrades(db, [d.id!]); toast(t('Trade deleted', 'Trade supprimé')); closeEditor() } }}>{t('Delete', 'Supprimer')}</Btn>}
-    <Btn onClick={closeEditor}>{t('Cancel', 'Annuler')}</Btn><Btn kind="primary" type="submit" form="trade-form" disabled={busy}>{t('Save trade', 'Enregistrer le trade')}</Btn></>}>
+    {d.id && <Btn icon={FileSpreadsheet} onClick={() => toExcel(initial as Trade)}>{t('Export to Excel', 'Exporter en Excel')}</Btn>}<Btn onClick={closeEditor}>{t('Cancel', 'Annuler')}</Btn><Btn kind="primary" type="submit" form="trade-form" disabled={busy}>{t('Save trade', 'Enregistrer le trade')}</Btn></>}>
     <form id="trade-form" className="stack" onSubmit={submit}>
-      {d.risk! > room && <div className="note bad" role="alert">{t(`This risk is above what you can still lose today on this account (${money(room)}).`, `Ce risque dépasse ce que tu peux encore perdre aujourd’hui sur ce compte (${money(room)}).`)}</div>}
+      {d.id && !!d.ignored?.length && <div className="note warn"><AlertTriangle size={18} aria-hidden /><div><strong>{t('Saved against the coach’s advice', 'Enregistré malgré l’avis du coach')}</strong><ul className="why">{d.ignored.map((x, i) => <li key={i}>{x}</li>)}</ul></div></div>}
       <div className="form">
         <Field label={t('Account', 'Compte')}><select value={d.accountId} onChange={e => { const id = e.target.value; /* The suggested risk follows the account; a typed one stays. */ set({ accountId: id, ...(!d.id && d.risk === usual(d.accountId) ? { risk: usual(id) } : {}) }); setCopyTo(null) }}>{accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
         <Field label={t('Market', 'Marché')}><input required list="pairs" value={d.pair ?? ''} placeholder="XAUUSD" onChange={e => set({ pair: e.target.value })} /><datalist id="pairs">{settings.pairs.map(p => <option key={p} value={p} />)}</datalist></Field>
@@ -92,7 +104,7 @@ export function TradeEditor({ initial }: { initial: Partial<Trade> }) {
         <Field label={t('Net result', 'Résultat net')} hint={R === undefined ? t('Leave empty while the trade is open', 'Laisse vide si le trade est ouvert') : `${fx(R, 2)}R`}><Num value={d.pnl} unit={settings.currency} onChange={pnl => set({ pnl })} /></Field>
       </div>
       {!d.id && followers.length > 0 && <div className="field"><span>{t('Also record on copied accounts', 'Enregistrer aussi sur les comptes copiés')}</span><div className="row">{followers.map(a => <Check key={a.id} checked={copies.includes(a.id)} onChange={v => setCopyTo(v ? [...copies, a.id] : copies.filter(x => x !== a.id))}>{a.name} ×{a.copyRatio ?? 1}</Check>)}</div></div>}
-      {ready && (advice.length > 0 || plan) && <div className={`note ${breaches.length ? 'warn' : hints.length ? '' : 'good'} advice`} role="status"><Bot size={18} aria-hidden /><div><strong>{breaches.length ? t('The coach: this trade is outside your rules', 'Le coach : ce trade sort de tes règles') : hints.length ? t('The coach', 'Le coach') : t('The coach: in line with your plan', 'Le coach : conforme à ton plan')}</strong>{advice.length > 0 && <ul className="why">{advice.map((x, i) => <li key={i}>{x}</li>)}</ul>}</div></div>}
+      {ready && (advice.length > 0 || plan) && <div className={`note ${reasons.length ? 'warn' : hints.length ? '' : 'good'} advice`} role="status"><Bot size={18} aria-hidden /><div><strong>{reasons.length ? t('The coach: this trade is outside your rules', 'Le coach : ce trade sort de tes règles') : hints.length ? t('The coach', 'Le coach') : t('The coach: in line with your plan', 'Le coach : conforme à ton plan')}</strong>{advice.length > 0 && <ul className="why">{advice.map((x, i) => <li key={i}>{x}</li>)}</ul>}</div></div>}
       <div className="field"><span>{t('Did you follow your plan?', 'As-tu suivi ton plan ?')}</span><div className="chips"><button type="button" aria-pressed={d.followedPlan === true} onClick={() => set({ followedPlan: true })}>{t('Yes', 'Oui')}</button><button type="button" aria-pressed={d.followedPlan === false} onClick={() => set({ followedPlan: false })}>{t('No', 'Non')}</button></div></div>
       <div className="field"><span>{t('Mistakes', 'Erreurs')}</span><div className="chips">{[...new Set([...settings.mistakes.map(m => m.tag), ...d.mistakes!])].map(m => <button key={m} type="button" aria-pressed={d.mistakes!.includes(m)} onClick={() => set({ mistakes: d.mistakes!.includes(m) ? d.mistakes!.filter(x => x !== m) : [...d.mistakes!, m] })}>{m}</button>)}</div></div>
       <div className="grid g2">
@@ -107,6 +119,11 @@ export function TradeEditor({ initial }: { initial: Partial<Trade> }) {
       </div>
     </form>
   </Modal>
+    {warn && <Modal title={over ? t('This trade is outside your rules', 'Ce trade sort de tes règles') : t('The coach advises against this trade', 'Le coach te déconseille ce trade')} onClose={() => setWarn(false)} footer={<><Btn kind="danger" onClick={() => store([...reasons.map(r => r.text), ...hints])}>{over ? t('Save it anyway', 'Enregistrer quand même') : t('Sure, I want to take this trade', 'Sûr, je veux prendre ce trade')}</Btn><Btn kind="primary" onClick={() => setWarn(false)}>{t('Review the trade', 'Revoir le trade')}</Btn></>}>
+      <ul className="reasons">{reasons.map((r, i) => <li key={i}><AlertTriangle size={18} aria-hidden /><div><strong>{r.text}</strong>{r.tip && <p className="muted small">{r.tip}</p>}</div></li>)}{hints.map((h, i) => <li key={`h${i}`} className="hint"><Bot size={18} aria-hidden /><div>{h}</div></li>)}</ul>
+      <p className="muted small">{t('The decision is yours. If you save it, this advice stays with the trade.', 'La décision t’appartient. Si tu l’enregistres, cet avis reste noté avec le trade.')}</p>
+    </Modal>}
+  </>
 }
 export function OutcomeTag({ trade }: { trade: Trade }) {
   const { t } = useApp(), o = outcome(trade)

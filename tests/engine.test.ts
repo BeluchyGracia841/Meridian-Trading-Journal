@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { computeStats, rBuckets, sessionAt, weekStart } from '../src/lib/stats'
-import { dailyRisk, INSTRUMENTS, monteCarlo, pipValue, positionSize, propStatus } from '../src/lib/risk'
+import { dailyRisk, INSTRUMENTS, monteCarlo, pipValue, positionSize } from '../src/lib/risk'
+import { bestRisk, nextPhase, propAlerts, propPlan, propStatus, propTotals, propWarnings } from '../src/lib/prop'
 import { btStats, parseCandles, runAuto, stepPosition, syntheticCandles } from '../src/lib/backtest'
 import { parseCSV, parseTrades, toCSV } from '../src/lib/csv'
 import { detectTilt } from '../src/lib/psych'
@@ -53,4 +54,30 @@ describe('csv', () => {
 it('detects tilt once per decision', () => {
   const a = tr(-100, '2026-03-02', { closedAt: '2026-03-02T10:20' }), b = tr(50, '2026-03-02', { openedAt: '2026-03-02T10:30', risk: 200, copyGroup: 'g', copyMaster: true }), c = { ...b, id: 'copy', copyMaster: undefined }
   expect(detectTilt([a, b, c]).map(x => x.kind)).toEqual(['revenge', 'size-up'])
+})
+
+describe('prop firm manager', () => {
+  const t = (e: string) => e, m = (n: number) => String(Math.round(n)), day = '2026-03-06', S = { riskPct: 1 }
+  const pay = (amount: number, date: string, p: object = {}): any => ({ id: date + amount, accountId: 'a', kind: 'payout', status: 'received', amount, date, ...p })
+  it('takes a payout out of the balance without calling it a loss', () => {
+    const a = acc({ phase: 'funded', targetPct: 0, splitPct: 80, payoutDays: 14 }), s = propStatus(a, [tr(5000)], day, [pay(3200, '2026-03-03')]), p = propPlan(a, s, S, '2026-03-17', [pay(3200, '2026-03-03')])
+    expect([s.equity, s.profit, s.earned, s.breach]).toEqual([101000, 1000, 5000, null]); expect([p.available, p.payoutDay]).toEqual([800, '2026-03-17']); expect(propAlerts(a, s, p, [tr(5000)], '2026-03-17T10:00', t, m).some(x => x.text.includes('payout: about 800'))).toBe(true)
+  })
+  it('stops a locked trailing limit at the starting balance', () => { const ts = [tr(8000), tr(4500, '2026-03-03')]; expect(propStatus(acc({ trailing: true }), ts, day).floor).toBe(102500); expect(propStatus(acc({ trailing: true, lock: true }), ts, day).floor).toBe(100000) })
+  it('suggests a risk that survives three losses in the day', () => { const a = acc(), s = propStatus(a, [tr(-3500, day)], day); expect(propPlan(a, s, S, day).risk).toBe(500); expect(propPlan(a, propStatus(a, [], day), S, day).risk).toBe(1000); expect(propPlan(a, propStatus(a, [tr(7900)], day), S, day).risk).toBe(100) })
+  it('recommends the fastest risk among those that pass as often', () => { const b = bestRisk(Array.from({ length: 30 }, (_, i) => i % 5 < 3 ? 1.5 : -1), acc().prop!, 2); const top = Math.max(...b.rows.map(x => x.m.pass)); expect(b.rows.find(x => x.riskPct === b.best)!.m.pass).toBeGreaterThanOrEqual(top - .01); expect(b.best).toBeGreaterThan(.25) })
+  it('works out the consistency figures and the deadline', () => {
+    const a = acc({ consistencyPct: 40, start: '2026-03-01', maxDays: 10 }), s = propStatus(a, [tr(3000), tr(1000, '2026-03-03')], day), p = propPlan(a, s, S, day)
+    expect(s.consistent).toBe(false); expect(p.needTotal).toBeCloseTo(7500); expect(p.dayCap).toBe(2666); expect(p.deadline).toBe(5); expect(p.paceDays).toBe(2)
+  })
+  it('warns before a trade that breaks the firm’s rules', () => {
+    const go = (p: object, a = acc(), ts: any[] = []) => propWarnings(tr(0, '2026-03-04', { id: 'new', pnl: undefined, risk: 1000, ...p }), a, ts, [], [], t, m).join('|')
+    expect(go({})).toBe(''); expect(go({ risk: 5000 })).toContain('daily limit'); expect(go({ risk: 1500 }, acc(), [tr(-4000, '2026-03-04', { openedAt: '2026-03-04T01:00', closedAt: '2026-03-04T02:00' })])).toContain('1000 left today')
+    expect(go({ risk: 10000 })).toContain('cost you the account'); expect(go({ size: 6 }, acc({ maxLots: 5 }))).toContain('5 lots'); expect(go({ openedAt: '2026-03-06T09:00' }, acc({ noWeekend: true }))).toContain('weekend')
+  })
+  it('chains the phases, and counts a challenge once', () => {
+    const a = { ...acc({ firm: 'F' }), ended: { result: 'passed' as const, day } }, v = { ...a, ...nextPhase(a, day, t), id: 'b', ended: undefined }, f = { ...v, ...nextPhase(v, day, t), id: 'c' }, lost = { ...acc({ firm: 'F' }), id: 'd', ended: { result: 'failed' as const, day } }
+    expect([v.prop!.phase, v.prop!.targetPct, v.name]).toEqual(['verification', 5, 'x · Verification']); expect([f.prop!.phase, f.prop!.targetPct, f.name]).toEqual(['funded', 0, 'x · Funded']); expect(nextPhase(f, day, t)).toBeNull()
+    const s = propTotals([a, v, f, lost], [pay(500, day, { kind: 'fee' }), pay(900, day, { accountId: 'c' })]); expect([s.bought, s.funded, s.rate, s.fees, s.paid]).toEqual([2, 1, .5, 500, 900])
+  })
 })

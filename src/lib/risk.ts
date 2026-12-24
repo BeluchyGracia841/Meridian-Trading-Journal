@@ -1,5 +1,5 @@
-import type { Account, PropRules, Trade } from './types'
-import { byDay, closedSorted, tradeDay } from './stats'
+import type { PropRules, Trade } from './types'
+import { byDay } from './stats'
 
 export interface Instrument { symbol: string; pip: number; contract: number; quote: string; rate: number; unit: string }
 /** `rate` converts the quote currency to USD. Non-USD values are only starting points the user must check. */
@@ -35,34 +35,8 @@ export function dailyRisk(o: { balance: number; riskPct: number; limitPct: numbe
 export const PROP_TEMPLATES: Record<string, Omit<PropRules, 'firm'>> = {
   'two-step': { phase: 'evaluation', targetPct: 8, dailyLossPct: 5, maxLossPct: 10, trailing: false, minDays: 4, consistencyPct: 0, splitPct: 80 },
   'one-step': { phase: 'evaluation', targetPct: 10, dailyLossPct: 3, maxLossPct: 6, trailing: true, minDays: 3, consistencyPct: 0, splitPct: 80 },
-  futures: { phase: 'evaluation', targetPct: 6, dailyLossPct: 2, maxLossPct: 4, trailing: true, minDays: 5, consistencyPct: 50, splitPct: 90 },
-  funded: { phase: 'funded', targetPct: 0, dailyLossPct: 5, maxLossPct: 10, trailing: false, minDays: 0, consistencyPct: 0, splitPct: 80 },
-}
-
-/** Evaluates rules on closed trades only: floating losses are not visible to the journal. */
-export function propStatus(a: Account, trades: Trade[], day: string) {
-  const r = a.prop!, start = a.balance, ts = closedSorted(trades.filter(t => t.accountId === a.id))
-  const maxLoss = start * r.maxLossPct / 100, dailyLimit = start * r.dailyLossPct / 100, target = start * r.targetPct / 100
-  let eq = start, peak = start, breach: null | { rule: 'daily' | 'max'; day: string } = null
-  const dayPnl = new Map<string, number>()
-  for (const t of ts) {
-    const d = tradeDay(t), p = (dayPnl.get(d) ?? 0) + t.pnl!
-    dayPnl.set(d, p); eq += t.pnl!
-    const floor = (r.trailing ? peak : start) - maxLoss
-    if (!breach && maxLoss > 0 && eq <= floor) breach = { rule: 'max', day: d }
-    if (!breach && dailyLimit > 0 && p <= -dailyLimit) breach = { rule: 'daily', day: d }
-    peak = Math.max(peak, eq)
-  }
-  const profit = eq - start, floor = (r.trailing ? peak : start) - maxLoss, todayPnl = dayPnl.get(day) ?? 0
-  const best = Math.max(0, ...dayPnl.values()), share = profit > 0 ? best / profit * 100 : 0
-  const consistent = !r.consistencyPct || (profit > 0 && share <= r.consistencyPct)
-  const targetHit = target > 0 && profit >= target - 1e-9, daysOk = dayPnl.size >= r.minDays
-  return {
-    equity: eq, profit, target, floor, room: Math.max(0, eq - floor), maxLoss, dailyLimit, todayPnl,
-    dailyRoom: dailyLimit ? Math.max(0, dailyLimit + todayPnl) : Infinity,
-    days: dayPnl.size, share, consistent, targetHit, daysOk, breach,
-    state: breach ? 'breached' as const : targetHit && daysOk && consistent ? 'passed' as const : 'active' as const,
-  }
+  futures: { phase: 'evaluation', targetPct: 6, dailyLossPct: 2, maxLossPct: 4, trailing: true, minDays: 5, consistencyPct: 50, splitPct: 90, lock: true },
+  funded: { phase: 'funded', targetPct: 0, dailyLossPct: 5, maxLossPct: 10, trailing: false, minDays: 0, consistencyPct: 0, splitPct: 80, payoutDays: 14 },
 }
 
 export function rng(seed: number) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
