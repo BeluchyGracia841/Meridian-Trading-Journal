@@ -77,6 +77,12 @@ Il n'y a rien d'autre à régler : chaque personne crée son compte (nom d'utili
 - **Bilan de semaine et bilan du mois** : graphique, meilleur et pire, résultat et discipline jour par jour, suggestions tirées de tes chiffres, enregistrement automatique, objectif vérifié par l'app au bilan suivant, anciens bilans avec recherche, PDF. Le mois ajoute les comptes, les retraits, tes leçons de la semaine et la vue de l'année.
 - **Réglages** : taille du texte, format de l'heure, montants arrondis, première page et compte affiché, favoris, pages masquées, liens personnels, raccourcis clavier, verrouillage automatique, rappel de sauvegarde, son des rappels, installation comme application.
 
+## Profil, rappels et calcul de position
+
+- **Calcul de position** : par distance ou avec les vrais prix, risque en % ou en montant, ou l'inverse (« que risque ma taille ? »). Commission, spread et valeur du pip mémorisés pour chaque marché, marchés personnels, sorties en plusieurs parties, réussite nécessaire, marge, et la taille pour chaque compte. Le résultat est comparé à tes règles, tes limites et celles de ta prop firm, puis noté dans le journal ou le plan de trade.
+- **Rappels** : ouvertures de marché, fin de journée, journal, bilans, retraits, et tes propres rappels (chaque semaine ou une fois). Liste des 7 prochains jours, « dans 10 min », pause, heures calmes, fichier agenda.
+- **Profil** : photo, style, chiffres clés, activité jour par jour, étapes qui récompensent la régularité, image à partager sans aucun montant, état de la sécurité du journal, nouveau code de secours.
+
 ## Le coach et le plan de trading
 
 - **Mon plan de trading** : écris ton plan, ou importe un fichier Word (.docx) ou PDF de 4 Mo au plus. L'app repère les règles courantes (risque, trades par jour, ratio, horaires, marchés, annonces) et te les fait vérifier. Un PDF scanné, sans texte, n'est pas lisible.

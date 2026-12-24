@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { strToU8, zipSync } from 'fflate'
-import { adherence, checkTrade, commonMistakes, dayBrief, mistakeTip, newTradeHints, stampNews, tradeVerdict, type Ctx } from '../src/lib/advisor'
+import { adherence, balanceBefore, checkTrade, commonMistakes, dayBrief, mistakeTip, newTradeHints, stampNews, tradeVerdict, type Ctx } from '../src/lib/advisor'
 import { defaultSettings } from '../src/lib/db'
 import type { NewsEvent } from '../src/lib/news'
 import { findRules, readPlanFile, sameMarket, template, wordText } from '../src/lib/plan'
@@ -72,4 +72,13 @@ describe('trade checks', () => {
     const now = new Date(`${D}T09:00`), say = (x: Ctx) => dayBrief(x, { rituals: [], days: [], old: [] }, now, D).map(l => l.text).join(' ')
     expect(say(ctx({ maxTrades: 3 }, [loss], [ev('14:30')]))).toMatch(/still take 2 of your 3.*14:30 USD CPI/); expect(say(ctx({ maxLosses: 1 }, [loss]))).toContain('says stop'); expect(say(c)).toContain('reached your number')
   })
+})
+
+describe('balance when a trade is opened', () => {
+  const A = { ...row, id: 'a', name: 'A', kind: 'personal', balance: 1000, moves: [{ id: 'm', date: '2026-05-01', amount: 500 }] } as any, T = (closedAt: string, pnl: number) => ({ accountId: 'a', openedAt: closedAt, closedAt, pnl }) as Trade, pay = [{ accountId: 'a', kind: 'payout', status: 'received', date: '2026-07-01', amount: 200 }] as any
+  it('follows results, deposits and withdrawals up to that moment', () => {
+    const c = { trades: [T('2026-04-01T10:00', 100), T('2026-06-01T10:00', 300)], payouts: pay }
+    expect(['2026-03-01T09:00', '2026-04-02T09:00', '2026-05-02T09:00', '2026-06-01T11:00', '2026-07-02T09:00'].map(d => balanceBefore(A, c, d))).toEqual([1000, 1100, 1600, 1900, 1700])
+  })
+  it('never counts a prop firm account below its size', () => { expect(balanceBefore({ ...A, prop: { splitPct: 80 } }, { trades: [T('2026-04-01T10:00', -100)] }, '2026-05-02T09:00')).toBe(1000) })
 })

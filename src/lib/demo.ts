@@ -11,6 +11,8 @@ export async function seedDemo(db: JournalDB, lang: 'fr' | 'en') {
   const [main, prop, copy] = [uid(), uid(), uid()], [st1, st2, st3] = [uid(), uid(), uid()]
   s.focus = { id: 'off', since: `${addDays(now, -14)}T00:00` }
   s.vows = [{ id: 'v1', when: f ? 'je perds deux trades de suite' : 'I lose two trades in a row', then: f ? 'je ferme la plateforme jusqu’à demain' : 'I close the platform until tomorrow' }]
+  s.me = { style: 'day', since: addDays(now, -900).slice(0, 7), sessions: ['London', 'New York'], markets: 'XAUUSD, NAS100', why: f ? 'Construire un revenu régulier, sans me presser.' : 'Build a steady income, without rushing.' }
+  s.reminders.own = [{ id: 'demo', text: f ? 'Fermer mes positions avant le week-end' : 'Close my positions before the weekend', days: [5], time: '20:00' }]
   await save(db, 'settings', s)
   await save(db, 'accounts', [
     { id: main, name: f ? 'Compte personnel' : 'Personal account', kind: 'personal', broker: 'Broker A', balance: 25000 },

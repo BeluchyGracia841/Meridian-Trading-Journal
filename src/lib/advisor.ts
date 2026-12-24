@@ -1,4 +1,4 @@
-import type { Account, PlanRules, Session, Settings, Trade, TradingPlan } from './types'
+import type { Account, Payout, PlanRules, Session, Settings, Trade, TradingPlan } from './types'
 import { nameOf, targetsOf, type NewsEvent } from './news'
 import { planCurrencies, sameMarket } from './plan'
 import { dayScore, type Book } from './routine'
@@ -7,7 +7,7 @@ import { addDays, closeTime, fx, groupBy, isClosed, outcome, pad, sum, today, tr
 type T = (en: string, fr: string) => string
 export type RuleId = 'pair' | 'session' | 'hours' | 'risk' | 'rr' | 'stop' | 'count' | 'losses' | 'dayloss' | 'news'
 export interface Breach { rule: RuleId; text: string }
-export interface Ctx { plan?: TradingPlan; settings: Settings; accounts: Account[]; trades: Trade[]; events: NewsEvent[]; t: T }
+export interface Ctx { plan?: TradingPlan; settings: Settings; accounts: Account[]; trades: Trade[]; events: NewsEvent[]; t: T; payouts?: Payout[] }
 export const isCopy = (x: Trade) => !!x.copyGroup && !x.copyMaster
 export const NEWS_DEFAULT = 30, NEWS_MAX = 120
 
@@ -26,14 +26,24 @@ export function stampNews(x: Trade, old: Partial<Trade>, events: NewsEvent[]): T
 export const byOpenDay = (ts: Trade[]) => { const m = new Map<string, Trade[]>(); for (const x of ts) if (!isCopy(x)) { const d = x.openedAt.slice(0, 10), l = m.get(d); if (l) l.push(x); else m.set(d, [x]) } return m }
 const at = (n: number, t: T) => n > 0 ? t(`${n} min before`, `${n} min avant`) : n < 0 ? t(`${-n} min after`, `${-n} min après`) : t('at the same time as', 'en même temps que')
 
+const steps = new WeakMap<Trade[], Map<string, [string, number][]>>()
+/** The balance an account had when a trade was opened: risk is measured against it, not against the first deposit. A prop firm account never counts below its size. */
+export function balanceBefore(a: Account, c: Pick<Ctx, 'trades' | 'payouts'>, when: string): number {
+  let m = steps.get(c.trades); if (!m) { m = new Map(); for (const x of c.trades) if (isClosed(x)) { const l = m.get(x.accountId), s: [string, number] = [closeTime(x), x.pnl ?? 0]; if (l) l.push(s); else m.set(x.accountId, [s]) } steps.set(c.trades, m) }
+  let b = a.balance; for (const [at, n] of m.get(a.id) ?? []) if (at < when) b += n
+  const day = when.slice(0, 10); if (!a.prop) for (const v of a.moves ?? []) if (v.date <= day) b += v.amount
+  for (const p of c.payouts ?? []) if (p.accountId === a.id && p.kind === 'payout' && p.date <= day && (a.prop || p.status === 'received')) b -= p.amount / ((a.prop?.splitPct || 100) / 100)
+  return a.prop ? Math.max(a.balance, b) : b
+}
+
 /** Compares one trade with the rules of the saved plan. Without a plan, only the missing stop and major news are looked at. */
 export function checkTrade(x: Trade, c: Ctx, day = byOpenDay(c.trades)): Breach[] {
   const { t, settings: s } = c, r: PlanRules | undefined = c.plan?.rules, out: Breach[] = [], add = (rule: RuleId, en: string, fr: string) => { out.push({ rule, text: t(en, fr) }) }
-  const bal = c.accounts.find(a => a.id === x.accountId)?.balance ?? 0, time = x.openedAt.slice(11, 16)
+  const acc = c.accounts.find(a => a.id === x.accountId), bal = acc && r && x.risk > 0 ? Math.max(balanceBefore(acc, c, x.openedAt), balanceBefore(acc, c, `${x.openedAt.slice(0, 10)}T00:00`)) : 0, time = x.openedAt.slice(11, 16)
   if (r?.pairs.length && x.pair && !r.pairs.some(p => sameMarket(p, x.pair))) add('pair', `${x.pair} is not in your plan’s markets.`, `${x.pair} n’est pas dans les marchés de ton plan.`)
   if (r?.sessions.length && !r.sessions.includes(x.session)) add('session', `Your plan does not include this session (${name(x.session, t)}).`, `Cette session (${name(x.session, t)}) n’est pas prévue dans ton plan.`)
   if (r?.from && r.to && (r.from <= r.to ? time < r.from || time > r.to : time < r.from && time > r.to)) add('hours', `Entry at ${time}, outside your hours (${r.from} to ${r.to}).`, `Entrée à ${time}, hors de tes horaires (${r.from} à ${r.to}).`)
-  // Five percent of tolerance, because lot sizes are rounded.
+  // The balance of the morning still counts after losses in the day. Five percent of tolerance, because lot sizes are rounded.
   if (r && bal > 0 && x.risk > bal * s.riskPct / 100 * 1.05) add('risk', `Risk of ${fx(x.risk / bal * 100, 2)}%, above your ${fx(s.riskPct, 2)}%.`, `Risque de ${fx(x.risk / bal * 100, 2)} %, au-dessus de tes ${fx(s.riskPct, 2)} %.`)
   if (x.entry && !x.stop) add('stop', 'No stop is recorded.', 'Aucun stop n’est renseigné.')
   if (r?.minRR && x.entry && x.stop && x.target && x.entry !== x.stop) { const v = Math.abs(x.target - x.entry) / Math.abs(x.entry - x.stop); if (v < r.minRR * .98) add('rr', `Ratio of 1:${fx(v, 1)}, below your 1:${fx(r.minRR, 1)}.`, `Ratio de 1:${fx(v, 1)}, sous ton minimum de 1:${fx(r.minRR, 1)}.`) }

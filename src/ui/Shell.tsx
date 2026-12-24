@@ -2,6 +2,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
 import { AlertTriangle, Bell, BookOpen, Bot, Brain, Calculator, CalendarDays, CalendarRange, ChartNoAxesCombined, ChevronDown, CircleUser, ClipboardList, Copy, Crosshair, ExternalLink, Eye, EyeOff, FileText, FlaskConical, GraduationCap, HandCoins, HardDrive, Images, LayoutDashboard, ListChecks, LogOut, Menu, Newspaper, NotebookPen, Plus, ScrollText, Search, Settings, ShieldCheck, Trophy, Wallet, type LucideIcon } from 'lucide-react'
 import { useApp, type T } from '../lib/app'
+import { Avatar } from './Avatar'
 import { asUrl } from '../lib/infos'
 import { firstVisit, idle, touch } from '../lib/lock'
 import { lossOn } from '../lib/risk'
@@ -67,7 +68,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <aside className={`side ${open ? 'open' : ''}`}><Link to="/" className="brand"><Logo />Meridian</Link><Btn kind="primary" icon={Plus} onClick={() => editTrade()}>{t('Add a trade', 'Ajouter un trade')}</Btn>
       <nav aria-label={t('Main', 'Principale')}>{fam.map(f => <details key={f.name} open><summary>{f.name}<ChevronDown size={14} aria-hidden /></summary>{f.items.map(([p, l, I]) => <NavLink key={p} to={p} end className="nav"><I size={17} aria-hidden />{l}</NavLink>)}</details>)}
         <details open><summary>{t('Links', 'Liens')}<ChevronDown size={14} aria-hidden /></summary><a className="nav" href="https://www.tradingview.com/chart/" target="_blank" rel="noreferrer"><ExternalLink size={17} aria-hidden />TradingView</a>{settings.links?.map((l, i) => asUrl(l.url) && <a key={i} className="nav" href={asUrl(l.url)} target="_blank" rel="noreferrer"><ExternalLink size={17} aria-hidden />{l.name}</a>)}</details></nav>
-      <div className="whoami"><span title={profile.name}>{profile.name}</span><Btn icon={LogOut} onClick={app.signOut}>{profile.pass ? t('Sign out', 'Me déconnecter') : t('Switch journal', 'Changer de journal')}</Btn></div></aside>
+      <div className="whoami"><Link to="/profile" title={profile.name}><Avatar name={profile.name} me={settings.me} size={28} /><span>{profile.name}</span></Link><Btn icon={LogOut} onClick={app.signOut}>{profile.pass ? t('Sign out', 'Me déconnecter') : t('Switch journal', 'Changer de journal')}</Btn></div></aside>
     <div className="main"><div className="top"><Btn className="menu" kind="quiet" icon={Menu} aria-label="Menu" onClick={() => setOpen(true)} />
       <button className="search" onClick={() => setPal(true)} aria-label={t('Search', 'Rechercher')}><Search size={16} aria-hidden /><span>{t('Search', 'Rechercher')}</span><kbd>Ctrl K</kbd></button><NextNews /><span className="grow" />
       <select aria-label={t('Account shown', 'Compte affiché')} value={accountId} onChange={e => setAccountId(e.target.value)}><option value="all">{t('All accounts', 'Tous les comptes')}</option>{data.accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select>

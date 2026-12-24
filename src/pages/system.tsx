@@ -1,31 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Download, LogOut, Share2, Trash2, Upload } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Download, Upload } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useApp } from '../lib/app'
-import { deleteProfile, exportBackup, importBackup, INVITE } from '../lib/db'
+import { exportBackup, importBackup } from '../lib/db'
 import { fx, today } from '../lib/stats'
-import { accountMessage, changePassword, rename } from '../lib/account'
-import { RecoveryCode } from '../ui/RecoveryCode'
-import { Btn, Card, Field, FileBtn, Page, Stat, download } from '../ui/kit'
-
-function Password() {
-  const { t, profile } = useApp(), [current, setCurrent] = useState(''), [next, setNext] = useState(''), [msg, setMsg] = useState(''), [code, setCode] = useState(''), [busy, setBusy] = useState(false), has = !!profile.pass
-  const submit = async (e: FormEvent) => { e.preventDefault(); setBusy(true); setMsg(''); try { const r = await changePassword(profile, current, next); Object.assign(profile, r.profile); setCode(r.code); setCurrent(''); setNext('') } catch (x) { setMsg(accountMessage(x, t)) } finally { setBusy(false) } }
-  if (code) return <Card title={t('Your recovery code', 'Ton code de secours')}><RecoveryCode code={code} t={t} /></Card>
-  return <Card title={has ? t('Change the password', 'Changer le mot de passe') : t('Protect this journal', 'Protéger ce journal')}><form className="stack" onSubmit={submit}><input hidden readOnly autoComplete="username" value={profile.name} />{has ? <Field label={t('Current password', 'Mot de passe actuel')}><input required type="password" autoComplete="current-password" value={current} onChange={e => setCurrent(e.target.value)} /></Field> : <p>{t('Add a password so that nobody else opens it on this device.', 'Ajoute un mot de passe pour que personne d’autre ne l’ouvre sur cet appareil.')}</p>}<Field label={t('New password', 'Nouveau mot de passe')} hint={t('At least 8 characters', 'Au moins 8 caractères')}><input required type="password" minLength={8} maxLength={200} autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} /></Field>{msg && <p role="alert" className="loss">{msg}</p>}<Btn type="submit" disabled={busy} style={{ justifySelf: 'start' }}>{has ? t('Change the password', 'Changer le mot de passe') : t('Add the password', 'Ajouter le mot de passe')}</Btn></form></Card>
-}
-
-export function ProfilePage() {
-  const { t, profile, data, db, signOut, ask, toast } = useApp(), [name, setName] = useState(profile.name), [bad, setBad] = useState('')
-  const link = `${location.origin}/?${INVITE}`
-  const share = async () => {
-    try { if (navigator.share) await navigator.share({ title: 'Meridian', text: t('A free trading journal. Create yours:', 'Un journal de trading gratuit. Crée le tien :'), url: link }); else { await navigator.clipboard.writeText(link); toast(t('Link copied', 'Lien copié')) } }
-    catch (e) { if ((e as Error).name !== 'AbortError') toast(t('Select the link and copy it.', 'Sélectionne le lien et copie-le.')) }
-  }
-  const del = async () => { if (await ask(t('Delete this journal from the device?', 'Supprimer ce journal de l’appareil ?'), t(`${data.trades.length} trades and all their screenshots are erased. Without a backup, this cannot be undone.`, `${data.trades.length} trades et toutes leurs captures seront effacés. Sans sauvegarde, c’est irréversible.`), t('Delete the journal', 'Supprimer le journal'))) { db.close(); await deleteProfile(profile.id); signOut() } }
-  return <Page title={t('Profile', 'Profil')}><div className="grid g2"><Card title={t('You', 'Toi')}><form className="stack" onSubmit={(e: FormEvent) => { e.preventDefault(); try { rename(profile, name); location.reload() } catch (x) { setBad(accountMessage(x, t)) } }}><Field label={t('Username', 'Nom d’utilisateur')}><input required maxLength={40} value={name} onChange={e => setName(e.target.value)} /></Field>{bad && <p role="alert" className="loss">{bad}</p>}<Btn type="submit" disabled={name.trim() === profile.name || !name.trim()} style={{ justifySelf: 'start' }}>{t('Save name', 'Enregistrer le nom')}</Btn></form></Card><Card title={t('This journal', 'Ce journal')}><div className="stack"><div className="stats"><Stat label="Trades" value={data.trades.length} /><Stat label={t('Accounts', 'Comptes')} value={data.accounts.length} /><Stat label={t('Reviews', 'Bilans')} value={data.reviews.length} /></div><p className="muted">{t('Your trades stay in this browser and are here when you sign in again. To use them on another device, download a backup and restore it there.', 'Tes trades restent dans ce navigateur et tu les retrouves en te reconnectant. Pour les utiliser sur un autre appareil, télécharge une sauvegarde et restaure-la là-bas.')}</p><div className="row"><Btn icon={LogOut} onClick={signOut}>{profile.pass ? t('Sign out', 'Me déconnecter') : t('Switch journal', 'Changer de journal')}</Btn><Btn className="danger" icon={Trash2} onClick={del}>{t('Delete from this device', 'Supprimer de cet appareil')}</Btn></div></div></Card>{profile.kind !== 'demo' && <Password />}</div>
-    <Card title={t('Invite a trader', 'Inviter un trader')}><div className="stack"><p>{t('This link opens a blank welcome screen. Each person creates their own journal and never sees yours.', 'Ce lien ouvre un accueil vierge. Chaque personne crée son propre journal et ne voit jamais le tien.')}</p><div className="row"><input readOnly aria-label={t('Invitation link', 'Lien d’invitation')} style={{ maxWidth: 460 }} value={link} onFocus={e => e.target.select()} /><Btn kind="primary" icon={Share2} onClick={share}>{t('Share the link', 'Partager le lien')}</Btn></div></div></Card></Page>
-}
+import { Btn, Card, FileBtn, Page, download } from '../ui/kit'
 
 export function SyncPage() {
   const { t, db, toast, ask, update, settings, fmtDate } = useApp(), [space, setSpace] = useState<{ used: number; safe: boolean }>(), [ready, setReady] = useState(false)

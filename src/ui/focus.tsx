@@ -11,7 +11,7 @@ import { Btn, Card, cx, Meter } from './kit'
 
 export function useCtx(): Ctx {
   const { data, settings, t } = useApp(), { events } = useNews(), plan = activePlan(data.tplan)
-  return useMemo(() => ({ plan, settings, accounts: data.accounts, trades: data.trades, events, t }), [plan, settings, data.accounts, data.trades, events, t])
+  return useMemo(() => ({ plan, settings, accounts: data.accounts, trades: data.trades, payouts: data.payouts, events, t }), [plan, settings, data.accounts, data.trades, data.payouts, events, t])
 }
 /** The habit being worked on, or the most expensive one with a button to start. */
 export function FocusCard({ short }: { short?: boolean }) {

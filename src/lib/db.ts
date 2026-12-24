@@ -105,6 +105,7 @@ export const setCurrent = (id: string | null) => id ? localStorage.setItem(CK, i
 export function upsertProfile(p: Profile) { setProfiles([...getProfiles().filter(x => x.id !== p.id), p]) }
 export async function deleteProfile(id: string) {
   await Dexie.delete(`meridian-${id}`)
+  for (const k of ['fired', 'log', 'later', 'seen']) localStorage.removeItem(`meridian.${k}.${id}`)
   setProfiles(getProfiles().filter(p => p.id !== id))
   if (localStorage.getItem(CK) === id) setCurrent(null)
 }

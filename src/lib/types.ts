@@ -149,7 +149,21 @@ export interface Reminders {
   routine: { on: boolean; time: string; days: number[] }
   news: { on: boolean; minutes: number; medium: boolean; mine: boolean }
   review: { on: boolean; time: string; day: number }
+  /** Off until the trader turns them on. */
+  journal?: { on: boolean; time: string }
+  stop?: { on: boolean; time: string }
+  open?: { on: boolean; minutes: number; names: Session[] }
+  month?: { on: boolean }
+  payout?: { on: boolean }
+  /** Written by the trader: on chosen days, or once on a date. */
+  own?: OwnReminder[]
+  /** Hours without any reminder, and a pause until a given moment. */
+  quiet?: { on: boolean; from: string; to: string }
+  pausedUntil?: number
 }
+export interface OwnReminder { id: string; text: string; time: string; days: number[]; date?: string; to?: string; off?: boolean }
+export interface Me { photo?: string; colour?: string; bio?: string; style?: 'scalp' | 'day' | 'swing' | 'position'; since?: string; sessions?: Session[]; markets?: string; why?: string }
+export interface CalcSettings { own?: { symbol: string; pip: number; contract: number; quote: string; rate: number; unit: string }[]; /** What the broker really charges, for each market. */ values?: Record<string, { pip?: number; fee?: number; spread?: number }>; leverage?: number; last?: string }
 export interface Settings extends Row {
   lang: 'fr' | 'en'
   theme: 'dark' | 'light' | 'system'
@@ -203,6 +217,8 @@ export interface Settings extends Row {
   /** Days between two backups; 0 means no reminder. */
   backupDays?: number
   lastBackup?: number
+  me?: Me
+  calc?: CalcSettings
   /** Explanations hidden in the trade form. */
   noHelp?: boolean
 }

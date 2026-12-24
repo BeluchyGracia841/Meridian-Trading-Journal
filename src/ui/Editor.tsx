@@ -61,7 +61,7 @@ export function TradeEditor({ initial }: { initial: Partial<Trade> }) {
   const tip = (en: string, fr: string) => settings.noHelp ? null : <small className="help">{t(en, fr)}</small>, must = (en: string, fr: string) => <small className="help"><b>{t('Required.', 'Obligatoire.')}</b>{!settings.noHelp && ` ${t(en, fr)}`}</small>
 
   // The coach reads the trade while it is typed, and asks once before saving one that breaks a rule. It never blocks.
-  const plan = activePlan(data.tplan), ctx = { plan, settings, accounts: data.accounts, trades: data.trades, events, t }
+  const plan = activePlan(data.tplan), ctx = { plan, settings, accounts: data.accounts, trades: data.trades, payouts: data.payouts, events, t }
   const typed = { ...d, id: d.id ?? '', pair: (d.pair ?? '').trim(), risk: d.risk ?? 0 } as Trade, ready = !!typed.pair && !!d.openedAt
   const breaches = ready ? checkTrade(typed, ctx) : [], hints = ready && !d.id ? newTradeHints(typed, ctx, n => money(n)) : [], firm = (x: Trade) => accounts.filter(a => a.prop && (a.id === x.accountId || (!d.id && copies.includes(a.id)))).flatMap(a => { const k = a.id === x.accountId ? 1 : a.copyRatio ?? 1; return propWarnings({ ...x, accountId: a.id, risk: x.risk * k, size: x.size && x.size * k }, a, data.trades, data.payouts, events, t, n => money(n)) })
   const over = typed.pnl !== undefined
