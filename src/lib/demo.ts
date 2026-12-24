@@ -36,7 +36,7 @@ export async function seedDemo(db: JournalDB, lang: 'fr' | 'en') {
       const t: Partial<Trade> = {
         id, accountId: acct, pair, direction: dir, openedAt, closedAt: `${day}T${String(h + 1 + Math.floor(r() * 3)).padStart(2, '0')}:15`, session: sess, strategyId: pick([st1, st2, st3]), size: Math.round(r() * 20 + 2) / 10,
         entry: +p.toFixed(dp), stop: +(p - sg * dist).toFixed(dp), target: +(p + sg * dist * 2).toFixed(dp), exit: +(p + sg * dist * R).toFixed(dp), risk, pnl: Math.round(R * risk),
-        mistakes: plan ? [] : [pick(T)], emotion, confidence: plan ? 4 : 2, followedPlan: plan, copyGroup: group, copyMaster: group ? true : undefined,
+        mistakes: plan ? [] : [pick(T)], emotion, confidence: plan ? 4 : 2, followedPlan: plan, grade: !plan ? 'C' : d % 3 ? 'A' : 'B', exitBy: be ? 'be' : !win ? 'stop' : R > 1.8 ? 'target' : 'manual', star: d % 17 === 0 || undefined, copyGroup: group, copyMaster: group ? true : undefined,
         before: plan ? (f ? 'Setup clair, niveau prévu la veille.' : 'Clear setup, level planned the day before.') : (f ? 'Le prix partait, je ne voulais pas rater le mouvement.' : 'Price was leaving and I did not want to miss it.'),
         after: win ? (f ? 'Plan respecté jusqu’au bout.' : 'Followed the plan to the end.') : (f ? 'Perte acceptée, je passe à la suite.' : 'Loss accepted, moving on.'),
       }

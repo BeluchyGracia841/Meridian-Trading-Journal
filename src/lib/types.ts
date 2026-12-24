@@ -25,6 +25,11 @@ export interface Trade extends Row {
   mistakes: string[]
   emotion?: Emotion
   confidence?: number
+  /** Quality of the setup, judged before the result is known. */
+  grade?: 'A' | 'B' | 'C'
+  exitBy?: 'target' | 'stop' | 'manual' | 'be'
+  /** Marked by the trader to be read again. */
+  star?: boolean
   followedPlan?: boolean
   before?: string
   during?: string
@@ -133,6 +138,12 @@ export interface Settings extends Row {
   motion: 'full' | 'calm' | 'off'
   reminders: Reminders
   budget?: Budget
+  /** Losses at which to stop, in % of the balance. Empty means no limit. */
+  limits?: { week?: number; month?: number }
+  /** Result and weekdays off wanted each month. */
+  goals?: { net?: number; off?: number }
+  /** Explanations hidden in the trade form. */
+  noHelp?: boolean
 }
 
 export interface Tables {

@@ -2,7 +2,7 @@ import type { Account, Payout, PropRules, Settings, Trade } from './types'
 import { nearNews } from './advisor'
 import type { NewsEvent } from './news'
 import { monteCarlo } from './risk'
-import { addDays, closedSorted, closeTime, isClosed, parseDay, sum, tradeDay } from './stats'
+import { addDays, closedSorted, closeTime, computeStats, isClosed, parseDay, sum, tradeDay } from './stats'
 
 type T = (en: string, fr: string) => string
 type Fmt = (n: number) => string
@@ -10,6 +10,8 @@ export const RULE0: PropRules = { firm: '', phase: 'evaluation', targetPct: 8, d
 
 /** What leaves the account when a payout is made. The journal records the trader's share, the firm takes the rest. */
 export const gross = (a: Account, p: Payout) => p.amount / ((a.prop?.splitPct || 100) / 100)
+/** Current balance: start, results, less what was withdrawn. */
+export const balanceOf = (a: Account, ts: Trade[], ps: Payout[]) => a.balance + computeStats(ts.filter(t => t.accountId === a.id)).net - ps.filter(p => p.accountId === a.id && p.kind === 'payout' && (a.prop || p.status === 'received')).reduce((x, p) => x + gross(a, p), 0)
 const payoutsOf = (a: Account, ps: Payout[]) => ps.filter(p => p.accountId === a.id && p.kind === 'payout').sort((x, y) => x.date.localeCompare(y.date))
 
 /** Evaluates rules on closed trades only: floating losses are not visible to the journal. */

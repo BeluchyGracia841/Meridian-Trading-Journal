@@ -38,6 +38,13 @@ npm run dev
 
 Il n'y a rien d'autre à régler : chaque personne crée son compte (nom d'utilisateur et mot de passe) et ses données restent dans son propre navigateur.
 
+## Journal, risque et calendrier
+
+- **Formulaire de trade** : chaque case a une courte explication, que l'on peut masquer. L'app propose aussi le risque et le résultat calculés d'après les prix (marchés cotés en dollars, estimation à vérifier).
+- **Journal** : trades à compléter, trades à revoir, filtres et enseignements tirés de tes propres résultats.
+- **Gestion du risque** : réponse claire à « puis-je trader maintenant ? », limites jour, semaine et mois, positions ouvertes, respect de la taille, taux de réussite nécessaire et simulation des 100 prochains trades.
+- **Calendrier** : affichage en argent, en R ou en respect du plan, note et repos par jour, objectifs du mois et habitudes.
+
 ## Le coach et le plan de trading
 
 - **Mon plan de trading** : écris ton plan, ou importe un fichier Word (.docx) ou PDF de 4 Mo au plus. L'app repère les règles courantes (risque, trades par jour, ratio, horaires, marchés, annonces) et te les fait vérifier. Un PDF scanné, sans texte, n'est pas lisible.

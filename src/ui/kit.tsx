@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
 import { X, type LucideIcon } from 'lucide-react'
 import { useApp } from '../lib/app'
 
@@ -31,9 +31,11 @@ type NumProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'
 export function Num({ value, onChange, unit, ...p }: NumProps) {
   return <span className="affix"><input type="number" step="any" inputMode="decimal" {...p} value={value ?? ''} onChange={e => onChange(e.target.value === '' ? undefined : Number(e.target.value))} />{unit && <em>{unit}</em>}</span>
 }
+/** For a value saved at each key: what is typed stays on screen while it is being stored. */
+export function KeptNum({ value, onChange, ...p }: NumProps) { const [v, set] = useState(value); return <Num {...p} value={v} onChange={n => { set(n); onChange(n) }} /> }
 export function Check({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) { return <label className="check"><input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} /><span>{children}</span></label> }
-export function Scale({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
-  return <div className="field"><span>{label}</span><div className="scale" role="group" aria-label={label}>{[1, 2, 3, 4, 5].map(n => <button key={n} type="button" aria-pressed={n === value} onClick={() => onChange(n)}>{n}</button>)}</div></div>
+export function Scale({ value, onChange, label, hint }: { value: number; onChange: (n: number) => void; label: string; hint?: ReactNode }) {
+  return <div className="field"><span>{label}</span><div className="scale" role="group" aria-label={label}>{[1, 2, 3, 4, 5].map(n => <button key={n} type="button" aria-pressed={n === value} onClick={() => onChange(n)}>{n}</button>)}</div>{hint}</div>
 }
 export function Modal({ title, onClose, children, footer, wide }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null), id = useId(), { t } = useApp()
