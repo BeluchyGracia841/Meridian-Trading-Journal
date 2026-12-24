@@ -1,4 +1,4 @@
-import { currenciesOf } from './news'
+import { targetsOf } from './news'
 import type { PlanRules, Session } from './types'
 
 /* ---------- Reading a file: everything happens on the device ---------- */
@@ -91,7 +91,7 @@ export function sameMarket(a: string, b: string) {
   const f = (s: string) => { const x = s.toUpperCase().replace(/[^A-Z0-9]/g, ''), k = Object.keys(SAME).find(k => x.startsWith(k)); return k ? SAME[k] : x }
   const x = f(a), y = f(b); return !!x && !!y && (x.startsWith(y) || y.startsWith(x))
 }
-export const planCurrencies = (pairs: string[]) => new Set(pairs.flatMap(currenciesOf))
+export const planCurrencies = (pairs: string[]) => new Set(pairs.flatMap(targetsOf))
 export const emptyRules = (): PlanRules => ({ pairs: [], sessions: [] })
 
 export const template = (fr: boolean) => fr ? `MON OBJECTIF

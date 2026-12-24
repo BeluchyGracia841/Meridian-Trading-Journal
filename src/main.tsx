@@ -9,13 +9,13 @@ import { Shell } from './ui/Shell'
 import { Gate } from './pages/Gate'
 
 const Home = lazy(() => import('./pages/dashboard'))
-const w = () => import('./pages/workspace'), r = () => import('./pages/risk'), d = () => import('./pages/discipline'), s = () => import('./pages/system'), n = () => import('./pages/news')
+const w = () => import('./pages/workspace'), r = () => import('./pages/risk'), d = () => import('./pages/discipline'), s = () => import('./pages/system')
 const pages = {
   '/': Home, '/journal': lazy(async () => ({ default: (await w()).Journal })), '/planner': lazy(() => import('./pages/planner')), '/calendar': lazy(() => import('./pages/calendar')), '/analytics': lazy(() => import('./pages/analytics')),
   '/calculator': lazy(async () => ({ default: (await r()).Calculator })), '/risk': lazy(async () => ({ default: (await r()).Risk })), '/accounts': lazy(() => import('./pages/accounts')), '/copier': lazy(async () => ({ default: (await r()).Copier })), '/prop': lazy(async () => ({ default: (await import('./pages/prop')).Prop })), '/payouts': lazy(async () => ({ default: (await import('./pages/payouts')).Payouts })),
-  '/psychology': lazy(() => import('./pages/psychology')), '/mistakes': lazy(async () => ({ default: (await d()).Mistakes })), '/routine': lazy(async () => ({ default: (await import('./pages/routine')).Routine })), '/weekly': lazy(async () => ({ default: (await d()).Weekly })), '/monthly': lazy(async () => ({ default: (await d()).Monthly })),
+  '/psychology': lazy(() => import('./pages/psychology')), '/mistakes': lazy(async () => ({ default: (await import('./pages/mistakes')).Mistakes })), '/routine': lazy(async () => ({ default: (await import('./pages/routine')).Routine })), '/weekly': lazy(async () => ({ default: (await d()).Weekly })), '/monthly': lazy(async () => ({ default: (await d()).Monthly })),
   '/strategies': lazy(() => import('./pages/strategies')), '/education': lazy(() => import('./pages/education')), '/gallery': lazy(() => import('./pages/gallery')), '/backtesting': lazy(() => import('./pages/backtesting')),
-  '/news': lazy(async () => ({ default: (await n()).News })), '/reminders': lazy(async () => ({ default: (await n()).Reminders })), '/coach': lazy(() => import('./pages/coach')), '/plan': lazy(() => import('./pages/plan')),
+  '/news': lazy(() => import('./pages/news')), '/reminders': lazy(async () => ({ default: (await import('./pages/reminders')).Reminders })), '/coach': lazy(() => import('./pages/coach')), '/plan': lazy(() => import('./pages/plan')),
   '/reports': lazy(() => import('./pages/reports')), '/profile': lazy(async () => ({ default: (await s()).ProfilePage })), '/sync': lazy(async () => ({ default: (await s()).SyncPage })), '/settings': lazy(async () => ({ default: (await s()).SettingsPage })),
 }
 function App() {

@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { ownEvents } from './infos'
+import { setOwn } from './news'
 import { COLLECTIONS, type Settings, type Tables, type Trade } from './types'
 import { defaultSettings, JournalDB, save, type Profile } from './db'
 
@@ -58,6 +60,8 @@ export function AppProvider({ profile, onExit, children }: { profile: Profile; o
     const widgets = [...merged.widgets]; d.widgets.forEach((w, i) => { if (!widgets.some(x => x.id === w.id)) widgets.splice(i, 0, w) })
     return { ...merged, widgets }
   }, [all?.settings])
+  useEffect(() => setOwn(ownEvents(all?.infos ?? [])), [all?.infos])
+  useEffect(() => () => setOwn([]), [])
   const [sysDark, setSysDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches), dark = settings.theme === 'dark' || (settings.theme === 'system' && sysDark)
   const latest = useRef(settings); latest.current = settings
   const [accountId, setAccountId] = useState('all'), [toastMsg, setToast] = useState(''), [editing, setEditing] = useState<Partial<Trade> | null>(null)

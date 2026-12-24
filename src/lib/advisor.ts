@@ -1,5 +1,5 @@
 import type { Account, PlanRules, Session, Settings, Trade, TradingPlan } from './types'
-import { currenciesOf, type NewsEvent } from './news'
+import { nameOf, targetsOf, type NewsEvent } from './news'
 import { planCurrencies, sameMarket } from './plan'
 import { dayScore, type Book } from './routine'
 import { addDays, closeTime, fx, groupBy, isClosed, outcome, pad, sum, today, tradeDay } from './stats'
@@ -13,14 +13,14 @@ export const NEWS_DEFAULT = 30, NEWS_MAX = 120
 
 /** The major announcement closest to an entry, up to two hours away. Negative minutes: it came before the entry. */
 export function nearNews(x: Pick<Trade, 'pair' | 'openedAt'>, events: NewsEvent[]): Trade['news'] {
-  const at = Date.parse(x.openedAt), cur = currenciesOf(x.pair ?? '')
+  const at = Date.parse(x.openedAt), cur = targetsOf(x.pair ?? '')
   const e = events.filter(e => e.impact === 'High' && Math.abs(e.at - at) <= NEWS_MAX * 60000 && (e.currency === 'ALL' || cur.includes(e.currency))).sort((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))[0]
-  return e && { title: `${e.currency} ${e.title}`, min: Math.round((e.at - at) / 60000) }
+  return e && { title: nameOf(e), min: Math.round((e.at - at) / 60000) }
 }
 /** The feed only covers the current week, so the announcement is kept with the trade when it is saved. */
 export function stampNews(x: Trade, old: Partial<Trade>, events: NewsEvent[]): Trade['news'] {
-  const at = Date.parse(x.openedAt), covered = events.length > 0 && at >= Math.min(...events.map(e => e.at)) && at <= Math.max(...events.map(e => e.at))
-  return covered ? nearNews(x, events) : old.openedAt === x.openedAt && old.pair === x.pair ? old.news : undefined
+  const at = Date.parse(x.openedAt), feed = events.filter(e => !e.own), covered = feed.length > 0 && at >= Math.min(...feed.map(e => e.at)) && at <= Math.max(...feed.map(e => e.at)), mine = covered ? undefined : nearNews(x, events.filter(e => e.own))
+  return covered ? nearNews(x, events) : mine ?? (old.openedAt === x.openedAt && old.pair === x.pair ? old.news : undefined)
 }
 
 export const byOpenDay = (ts: Trade[]) => { const m = new Map<string, Trade[]>(); for (const x of ts) if (!isCopy(x)) { const d = x.openedAt.slice(0, 10), l = m.get(d); if (l) l.push(x); else m.set(d, [x]) } return m }
@@ -120,8 +120,8 @@ export function dayBrief(c: Ctx, book: Book, now = new Date(), day = today()): L
   else if (r?.maxTrades) { const left = r.maxTrades - td.length; out.push(left > 0 ? { tone: 'good', text: t(`You can still take ${left} of your ${r.maxTrades} trades today.`, `Il te reste ${left} trade${left > 1 ? 's' : ''} sur ${r.maxTrades} aujourd’hui.`) } : { tone: 'bad', text: t('You have reached your number of trades for today.', 'Tu as atteint ton nombre de trades pour aujourd’hui.') }) }
   const cur = planCurrencies(r?.pairs.length ? r.pairs : s.pairs), end = new Date(now); end.setHours(24, 0, 0, 0)
   const news = c.events.filter(e => e.impact === 'High' && e.at > now.getTime() && e.at < end.getTime() && (e.currency === 'ALL' || cur.has(e.currency))), hm = (n: number) => { const d = new Date(n); return `${pad(d.getHours())}:${pad(d.getMinutes())}` }
-  if (news.length) out.push({ tone: 'warn', to: '/news', text: t(`Major news today: ${news.slice(0, 3).map(e => `${hm(e.at)} ${e.currency} ${e.title}`).join(', ')}. Stay out ${r?.newsMinutes ?? NEWS_DEFAULT} min either side.`, `Annonces majeures aujourd’hui : ${news.slice(0, 3).map(e => `${hm(e.at)} ${e.currency} ${e.title}`).join(', ')}. Reste à l’écart ${r?.newsMinutes ?? NEWS_DEFAULT} min avant et après.`) })
-  else if (c.events.length && now.getTime() < Math.max(...c.events.map(e => e.at))) out.push({ tone: 'good', to: '/news', text: t('No major news left today for your markets.', 'Plus d’annonce majeure aujourd’hui pour tes marchés.') })
+  if (news.length) out.push({ tone: 'warn', to: '/news', text: t(`Major news today: ${news.slice(0, 3).map(e => `${hm(e.at)} ${nameOf(e)}`).join(', ')}. Stay out ${r?.newsMinutes ?? NEWS_DEFAULT} min either side.`, `Annonces majeures aujourd’hui : ${news.slice(0, 3).map(e => `${hm(e.at)} ${nameOf(e)}`).join(', ')}. Reste à l’écart ${r?.newsMinutes ?? NEWS_DEFAULT} min avant et après.`) })
+  else if (c.events.some(e => !e.own && e.at > now.getTime())) out.push({ tone: 'good', to: '/news', text: t('No major news left today for your markets.', 'Plus d’annonce majeure aujourd’hui pour tes marchés.') })
   const m = commonMistakes(c.trades, addDays(day, -29), day, addDays(day, -59))[0]
   if (m) out.push({ tone: 'warn', to: '/mistakes', text: t(`Watch out for “${m.tag}” (${m.n} time${m.n > 1 ? 's' : ''} in 30 days). ${mistakeTip(m.tag, t)}`, `Attention à « ${m.tag} » (${m.n} fois en 30 jours). ${mistakeTip(m.tag, t)}`) })
   const done = dayScore(book, day, day)

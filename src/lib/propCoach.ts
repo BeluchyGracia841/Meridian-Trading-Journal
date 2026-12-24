@@ -39,7 +39,7 @@ export function propAdvice(a: Account, c: CoachCtx): Line[] {
   }
   if (r.trailing) add('warn', `Trailing loss: your limit follows your highest balance and now sits at ${money(s.floor)}.${r.lock ? ` It stops at ${money(a.balance)}.` : ''}`, `Perte trailing : ta limite suit ton plus haut solde, elle est maintenant à ${money(s.floor)}.${r.lock ? ` Elle s’arrêtera à ${money(a.balance)}.` : ''}`)
   if (p.dayCap !== null && s.state !== 'passed') add('warn', `Consistency rule: stop for the day once you have earned ${money(p.dayCap)}.`, `Règle de régularité : arrête ta journée dès que tu as gagné ${money(p.dayCap)}.`)
-  const from = Date.parse(c.now), cur = new Set(c.settings.pairs.flatMap(currenciesOf)), e = c.events.filter(e => e.impact === 'High' && e.at > from && e.at < from + 12 * 3600000 && (e.currency === 'ALL' || cur.has(e.currency))).sort((x, y) => x.at - y.at)[0]
+  const from = Date.parse(c.now), cur = new Set(c.settings.pairs.flatMap(currenciesOf)), e = c.events.filter(e => !e.own && e.impact === 'High' && e.at > from && e.at < from + 12 * 3600000 && (e.currency === 'ALL' || cur.has(e.currency))).sort((x, y) => x.at - y.at)[0]
   if (e) { const d = new Date(e.at), hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`, m = r.newsMinutes || NEWS_DEFAULT; add('warn', `Major news at ${hm} (${e.currency} ${e.title}): no trade ${m} min either side${r.newsMinutes ? ', your firm forbids it' : ''}.`, `Annonce majeure à ${hm} (${e.currency} ${e.title}) : aucun trade ${m} min avant et après${r.newsMinutes ? ', ta firme l’interdit' : ''}.`, '/news') }
   return out
 }

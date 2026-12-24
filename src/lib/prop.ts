@@ -99,7 +99,7 @@ export function propWarnings(x: Trade, a: Account, trades: Trade[], payouts: Pay
     if (s.state === 'passed') add('the target is already reached. Every new trade puts it at risk.', 'l’objectif est déjà atteint. Chaque nouveau trade le met en danger.')
   }
   if (r.maxLots && (x.size ?? 0) > r.maxLots) add(`size above the ${r.maxLots} lots allowed.`, `taille au-dessus des ${r.maxLots} lots autorisés.`)
-  const n = nearNews(x, events) ?? x.news
+  const n = nearNews(x, events.filter(e => !e.own)) ?? x.news
   if (r.newsMinutes && n && Math.abs(n.min) <= r.newsMinutes) add(`the firm forbids trading ${r.newsMinutes} min around major news (${n.title}).`, `la firme interdit de trader ${r.newsMinutes} min autour d’une annonce majeure (${n.title}).`)
   if (r.noWeekend && [0, 5, 6].includes(parseDay(day).getDay()) && !isClosed(x)) add('close it before the weekend, the firm forbids holding positions.', 'ferme-le avant le week-end, la firme interdit de garder des positions.')
   return out

@@ -1,6 +1,6 @@
 import type { Ritual, Settings } from './types'
 import { dayKey, pad, weekStart } from './stats'
-import { relevant, type NewsEvent } from './news'
+import { nameOf, relevant, type NewsEvent } from './news'
 
 export interface Alert { id: string; kind: 'routine' | 'news' | 'review'; title: string; body: string; to: string }
 const at = (d: Date, time: string) => { const [h, m] = time.split(':').map(Number), x = new Date(d); x.setHours(h || 0, m || 0, 0, 0); return x.getTime() }
@@ -20,7 +20,7 @@ export function dueAlerts(now: Date, s: Settings, x: { events: NewsEvent[]; rout
     // Several figures often come out at the same minute: one alert covers them.
     for (const time of new Set(soon.map(e => e.at))) {
       const g = soon.filter(e => e.at === time), min = Math.max(1, Math.round((time - n) / 60000)), d = new Date(time)
-      out.push({ id: `news-${time}`, kind: 'news', title: t(`${g[0].currency} news in ${min} min`, `Annonce ${g[0].currency} dans ${min} min`), body: `${pad(d.getHours())}:${pad(d.getMinutes())} · ${g.map(e => `${e.currency} ${e.title}`).join(', ')}`, to: '/news' })
+      out.push({ id: `news-${time}`, kind: 'news', title: g[0].currency === 'ALL' ? t(`News in ${min} min`, `Annonce dans ${min} min`) : t(`${g[0].currency} news in ${min} min`, `Annonce ${g[0].currency} dans ${min} min`), body: `${pad(d.getHours())}:${pad(d.getMinutes())} · ${g.map(e => nameOf(e)).join(', ')}`, to: '/news' })
     }
   }
   return out.filter(a => !fired.has(a.id))
@@ -44,6 +44,6 @@ export function toICS(s: Settings, events: NewsEvent[], rituals: Ritual[], now =
   const weekly = (days: number[], time: string) => { const d = next(days, time); return [`DTSTART:${local(d)}`, 'DURATION:PT30M', `RRULE:FREQ=WEEKLY;BYDAY=${days.map(x => BY[x]).join(',')}`] }
   if (r.routine.on) for (const q of rituals) if (q.remind && q.time && q.days.length && !q.paused) add(`routine-${q.id}`, q.name, weekly(q.days, q.time), 0, q.steps.map(x => x.label).join('\n'))
   if (r.review.on) add('review', fr ? 'Bilan de la semaine' : 'Weekly review', weekly([r.review.day], r.review.time), 0)
-  if (r.news.on) events.filter(e => relevant(e, s) && e.at > now.getTime()).forEach((e, i) => add(`news-${e.at}-${e.currency}-${i}`, `${e.currency} ${e.title}`, [`DTSTART:${utc(e.at)}`, 'DURATION:PT15M'], r.news.minutes, [e.forecast && `${fr ? 'Prévision' : 'Forecast'} ${e.forecast}`, e.previous && `${fr ? 'Précédent' : 'Previous'} ${e.previous}`].filter(Boolean).join('\n')))
+  if (r.news.on) events.filter(e => relevant(e, s) && e.at > now.getTime()).forEach((e, i) => add(`news-${e.at}-${e.currency}-${i}`, nameOf(e), [`DTSTART:${utc(e.at)}`, 'DURATION:PT15M'], r.news.minutes, [e.forecast && `${fr ? 'Prévision' : 'Forecast'} ${e.forecast}`, e.previous && `${fr ? 'Précédent' : 'Previous'} ${e.previous}`].filter(Boolean).join('\n')))
   return [...L, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n'
 }

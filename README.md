@@ -58,6 +58,13 @@ Il n'y a rien d'autre à régler : chaque personne crée son compte (nom d'utili
 - **Stratégies** : verdict à partir de 30 trades avec fourchette probable, comparaison, checklist avant d'entrer, états (tradée, en test, en pause), modèles, variantes, fiche PDF.
 - **Formation** : 14 leçons courtes avec question, leçons conseillées d'après les trades, quiz, notes à réviser à intervalles croissants, lexique.
 
+## Annonces économiques et suivi des erreurs
+
+- **Calendrier** : heures à éviter aujourd'hui, jours de la semaine, explication de chaque annonce, scénario avant, résultat noté après.
+- **Mes infos** : un lien ou un texte trouvé ailleurs, avec sa source, son marché et son importance. Avec une heure, l'info entre dans le calendrier, les rappels et les contrôles du coach. Tout reste sur l'appareil, sauf si on appuie sur Partager.
+- **Mes trades et les annonces** : résultat des trades pris près des annonces, comparé aux autres.
+- **Suivi des erreurs** : limite par semaine, jours sans erreur, tendance, coût, moments et déclencheurs, historique, réponse personnelle à chaque erreur.
+
 ## Tableau de bord, plan de trade et coach
 
 - **Tableau de bord** : feu vert, orange ou rouge pour chaque compte, liste « Ma journée », chiffres par période comparés à la précédente, mois en couleurs. Les blocs se choisissent dans les réglages.

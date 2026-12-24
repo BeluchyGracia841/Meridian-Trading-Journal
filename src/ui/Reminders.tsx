@@ -41,5 +41,5 @@ export function NextNews() {
   if (!e) return null
   const min = Math.round((e.at - now) / 60000), soon = min <= 30
   const when = min < 60 ? `${Math.max(1, min)} min` : min < 24 * 60 ? new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(e.at) : fmtDate(new Date(e.at).toISOString(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })
-  return <Link to="/news" className={`next ${soon ? 'soon' : ''}`} title={t(`Next major news: ${e.title}`, `Prochaine annonce importante : ${e.title}`)}><b>{e.currency}</b><span>{e.title}</span><em>{when}</em></Link>
+  return <Link to="/news" className={`next ${soon ? 'soon' : ''}`} title={t(`Next major news: ${e.title}`, `Prochaine annonce importante : ${e.title}`)}>{e.currency !== 'ALL' && <b>{e.currency}</b>}<span>{e.title}</span><em>{when}</em></Link>
 }

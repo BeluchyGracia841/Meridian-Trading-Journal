@@ -1,25 +1,13 @@
 import { useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, Minus } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useApp } from '../lib/app'
-import { remove, save } from '../lib/db'
-import { isCopy } from '../lib/advisor'
+import { save } from '../lib/db'
 import { bookOf, history } from '../lib/routine'
-import { fx, addDays, computeStats, dayKey, groupBy, parseDay, today, tradeDay, weekStart } from '../lib/stats'
+import { fx, addDays, computeStats, dayKey, parseDay, today, tradeDay, weekStart } from '../lib/stats'
 import type { Review } from '../lib/types'
-import { Bars } from '../ui/charts'
-import { Btn, Card, cx, Empty, Field, Money, Page, Scale, Stat, Tabs } from '../ui/kit'
+import { Btn, Card, Empty, Field, Money, Page, Scale, Stat, Tabs } from '../ui/kit'
 import { pf } from './workspace'
-
-export function Mistakes() {
-  const { t, trades, data, db, settings, money, locale } = useApp(), d = today(), ym = d.slice(0, 7), month = data.mistakes.filter(m => m.date.startsWith(ym)), todayLogs = data.mistakes.filter(m => m.date === d), cost = groupBy(trades, x => x.mistakes).sort((a, b) => a.net - b.net), tm = trades.filter(x => !isCopy(x) && tradeDay(x).startsWith(ym)).flatMap(x => x.mistakes)
-  const count = new Map<string, number>(); for (const m of [...month.map(x => x.tag), ...tm]) count.set(m, (count.get(m) ?? 0) + 1)
-  const ranked = [...count].sort((a, b) => b[1] - a[1]), total = ranked.reduce((a, [, n]) => a + n, 0), daysN = new Set([...month.map(m => m.date), ...trades.filter(x => x.mistakes.length && tradeDay(x).startsWith(ym)).map(tradeDay)]).size
-  return <Page title={t('Mistake tracker', 'Suivi des erreurs')} lead={t('Name it when it happens. It gets rarer.', 'Nomme l’erreur quand elle arrive. Elle deviendra plus rare.')}><div className="grid g21"><Card title={t(`${todayLogs.length} logged today`, `${todayLogs.length} notée${todayLogs.length > 1 ? 's' : ''} aujourd’hui`)}><div className="mist">{settings.mistakes.map(m => { const mine = todayLogs.filter(x => x.tag === m.tag); return <div key={m.tag} className={cx(mine.length > 0 && 'on')}><button onClick={() => save(db, 'mistakes', { date: d, tag: m.tag })}>{m.tag}{mine.length > 0 && <strong> ×{mine.length}</strong>}</button>{mine.length > 0 && <button aria-label={t(`Remove one ${m.tag}`, `Retirer une erreur ${m.tag}`)} onClick={() => remove(db, 'mistakes', mine.at(-1)!.id)}><Minus size={15} /></button>}</div> })}</div><p className="muted small" style={{ marginTop: 12 }}>{t('Click to log one. Mistakes set on a trade are counted too.', 'Clique pour en noter une. Les erreurs indiquées sur un trade comptent aussi.')}</p></Card>
-    <Card title={<span style={{ textTransform: 'capitalize' }}>{new Intl.DateTimeFormat(locale, { month: 'long' }).format(new Date())}</span>}><div className="stack"><Stat label={t('Mistakes this month', 'Erreurs ce mois')} value={total} /><Stat label={t('Average on days with mistakes', 'Moyenne les jours avec erreurs')} value={daysN ? fx((total / daysN), 1) : '0'} /><Stat label={t('Most common', 'La plus fréquente')} value={ranked[0]?.[0] ?? '–'} /></div></Card></div>
-    <div className="grid g2"><Card title={t('Frequency this month', 'Fréquence ce mois')}>{ranked.length ? <Bars neutral data={ranked.map(([label, value]) => ({ label, value }))} fmt={String} /> : <p className="muted">{t('No mistakes this month.', 'Aucune erreur ce mois.')}</p>}</Card><Card title={t('What they cost, all time', 'Ce qu’elles coûtent, au total')}>{cost.length ? <Bars data={cost.map(g => ({ label: g.key, value: g.net, sub: `${g.n} trade${g.n > 1 ? 's' : ''}` }))} fmt={n => money(n, { sign: true })} /> : <p className="muted">{t('Tag mistakes on your trades to see their cost.', 'Indique les erreurs sur tes trades pour voir leur coût.')}</p>}</Card></div>
-    <Card title={t('What each one means', 'Ce que chacune veut dire')}><dl className="grid auto">{settings.mistakes.map(m => <div key={m.tag}><dt><strong>{m.tag}</strong></dt><dd className="muted">{m.meaning}</dd></div>)}</dl></Card></Page>
-}
 
 function ReviewForm({ kind, period }: { kind: Review['kind']; period: string }) {
   const { t, data, db, toast } = useApp(), id = `${kind}-${period}`, saved = data.reviews.find(r => r.id === id), blank = { kind, period, well: '', wrong: '', lesson: '', goal: '', grade: 0 }, [f, setF] = useState<Partial<Review>>(saved ?? blank), set = (p: Partial<Review>) => setF(x => ({ ...x, ...p }))

@@ -6,7 +6,7 @@ export class JournalDB extends Dexie {
   constructor(profileId: string) {
     super(`meridian-${profileId}`)
     this.version(1).stores({
-      ...Object.fromEntries(COLLECTIONS.filter(c => !['tplan', 'files', 'expenses', 'rituals'].includes(c)).map(c => [c, 'id, dirty'])),
+      ...Object.fromEntries(COLLECTIONS.filter(c => !['tplan', 'files', 'expenses', 'rituals', 'infos', 'marks'].includes(c)).map(c => [c, 'id, dirty'])),
       shots: 'id, dirty, tradeId',
       meta: 'key',
     })
@@ -15,6 +15,7 @@ export class JournalDB extends Dexie {
     this.version(3).stores({ coach: null, tplan: 'id, dirty', files: 'id, dirty' })
     this.version(4).stores({ expenses: 'id, dirty' })
     this.version(5).stores({ rituals: 'id, dirty' })
+    this.version(6).stores({ infos: 'id, dirty', marks: 'id, dirty' })
   }
   of<C extends Collection>(c: C) { return this.table(c) as Table<Tables[C], string> }
   get meta() { return this.table('meta') as Table<{ key: string; value: string }, string> }

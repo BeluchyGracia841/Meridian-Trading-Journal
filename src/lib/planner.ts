@@ -1,6 +1,6 @@
 import { checkTrade, NEWS_DEFAULT, type Ctx, type Line } from './advisor'
 import { decisions } from './mind'
-import { currenciesOf } from './news'
+import { nameOf, targetsOf } from './news'
 import { sameMarket } from './plan'
 import { INSTRUMENTS, isFuture, pipValue } from './risk'
 import { computeStats, dayKey, fx, pad } from './stats'
@@ -27,8 +27,8 @@ export function planCheck(p: Partial<Plan>, c: Ctx, strategies: Strategy[] = [])
   if (!p.entry || !p.stop || !p.target) { if (!out.some(l => l.tone === 'bad')) add('warn', 'Write entry, stop and target to see the ratio and the size.', 'Écris entrée, stop et objectif pour voir le ratio et la taille.') }
   if (p.bias && p.bias !== 'neutral' && (p.bias === 'bullish') !== up) add('warn', 'You plan a trade against your own view of the market. Say why.', 'Tu prévois un trade contre ton propre avis sur le marché. Dis pourquoi.')
   const s = strategies.find(s => s.id === p.strategyId); if (s?.state === 'paused') add('warn', `You paused “${s.name}”.`, `Tu as mis « ${s.name} » en pause.`, '/strategies')
-  const cur = currenciesOf(p.pair), news = c.events.filter(e => e.impact === 'High' && dayKey(new Date(e.at)) === p.date && (e.currency === 'ALL' || cur.includes(e.currency))).slice(0, 3), hm = (n: number) => { const d = new Date(n); return `${pad(d.getHours())}:${pad(d.getMinutes())}` }
-  if (news.length) { const m = c.plan?.rules.newsMinutes ?? NEWS_DEFAULT, l = news.map(e => `${hm(e.at)} ${e.currency} ${e.title}`).join(', '); add('warn', `Major news that day: ${l}. No entry within ${m} min.`, `Annonce majeure ce jour-là : ${l}. Pas d’entrée à moins de ${m} min.`, '/news') }
+  const cur = targetsOf(p.pair), news = c.events.filter(e => e.impact === 'High' && dayKey(new Date(e.at)) === p.date && (e.currency === 'ALL' || cur.includes(e.currency))).slice(0, 3), hm = (n: number) => { const d = new Date(n); return `${pad(d.getHours())}:${pad(d.getMinutes())}` }
+  if (news.length) { const m = c.plan?.rules.newsMinutes ?? NEWS_DEFAULT, l = news.map(e => `${hm(e.at)} ${nameOf(e)}`).join(', '); add('warn', `Major news that day: ${l}. No entry within ${m} min.`, `Annonce majeure ce jour-là : ${l}. Pas d’entrée à moins de ${m} min.`, '/news') }
   if (!p.thesis?.trim()) add('warn', 'Write the reason in one sentence.', 'Écris la raison en une phrase.')
   return out
 }

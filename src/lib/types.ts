@@ -98,7 +98,11 @@ export interface Plan extends Row {
   /** What would cancel the idea, why it was left aside, and what price did without the trader. */
   invalid?: string; why?: string; missed?: 'target' | 'stop' | 'none'
 }
-export interface MistakeLog extends Row { date: string; tag: string }
+export interface MistakeLog extends Row { date: string; tag: string; time?: string; /** What set it off, and what happened. */ trigger?: string; note?: string }
+/** Something the trader found elsewhere. `about` is ALL, a currency or a market. With `at` it joins the calendar. */
+export interface Info extends Row { title: string; text?: string; url?: string; source?: string; about: string; impact: 'High' | 'Medium' | 'Low'; view?: 'up' | 'down'; date: string; at?: string; pinned?: boolean; useful?: boolean }
+/** What the trader wrote about one announcement. The feed only keeps the current week, so the event is copied here. */
+export interface NewsMark extends Row { event: { title: string; currency: string; at: number; impact: string; forecast: string; previous: string }; plan?: string; actual?: string; after?: string; out?: boolean }
 export interface RitualStep { id: string; label: string; minutes?: number }
 /** A routine written by the trader. No day chosen: it is run on demand. `since` is the first day it is expected. */
 export interface Ritual extends Row { name: string; steps: RitualStep[]; days: number[]; time?: string; remind: boolean; paused?: boolean; since: string; order: number }
@@ -153,7 +157,10 @@ export interface Settings extends Row {
   dailyLossPct: number
   widgets: { id: string; on: boolean }[]
   routine: string[]
-  mistakes: { tag: string; meaning: string }[]
+  /** `fix` is the trader's own answer to the mistake. */
+  mistakes: { tag: string; meaning: string; fix?: string }[]
+  /** Mistakes accepted in a week, at most. */
+  slipMax?: number
   rules: string[]
   pairs: string[]
   motion: 'full' | 'calm' | 'off'
@@ -178,7 +185,7 @@ export interface Settings extends Row {
 
 export interface Tables {
   trades: Trade; accounts: Account; strategies: Strategy; plans: Plan; mistakes: MistakeLog; routines: RoutineDay; rituals: Ritual
-  checkins: CheckIn; reviews: Review; lessons: Lesson; payouts: Payout; expenses: Expense; shots: Shot; backtests: Backtest; tplan: TradingPlan; files: PlanFile; settings: Settings
+  checkins: CheckIn; reviews: Review; lessons: Lesson; payouts: Payout; expenses: Expense; shots: Shot; backtests: Backtest; tplan: TradingPlan; infos: Info; marks: NewsMark; files: PlanFile; settings: Settings
 }
 export type Collection = keyof Tables
-export const COLLECTIONS: Collection[] = ['trades', 'accounts', 'strategies', 'plans', 'mistakes', 'routines', 'rituals', 'checkins', 'reviews', 'lessons', 'payouts', 'expenses', 'shots', 'backtests', 'tplan', 'files', 'settings']
+export const COLLECTIONS: Collection[] = ['trades', 'accounts', 'strategies', 'plans', 'mistakes', 'routines', 'rituals', 'checkins', 'reviews', 'lessons', 'payouts', 'expenses', 'shots', 'backtests', 'tplan', 'infos', 'marks', 'files', 'settings']

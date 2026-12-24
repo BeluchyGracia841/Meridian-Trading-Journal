@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Coffee, Megaphone, NotebookPen, Plus } from 'lucide-react'
 import { useApp } from '../lib/app'
 import { byWeekday, habits, pace, run } from '../lib/month'
-import { relevant, useNews } from '../lib/news'
+import { nameOf, relevant, useNews } from '../lib/news'
 import { setDay } from '../lib/routine'
 import { addDays, byDay, computeStats, dayKey, fx, isClosed, nowLocal, parseDay, rOf, sum, today, tradeDay, weekStart } from '../lib/stats'
 import type { Trade } from '../lib/types'
@@ -20,7 +20,7 @@ export default function Calendar() {
   const weeks: string[][] = []; for (let d = weekStart(first); d.slice(0, 7) <= ym; d = addDays(d, 7)) weeks.push(Array.from({ length: 7 }, (_, i) => addDays(d, i)))
   const month = trades.filter(x => isClosed(x) && tradeDay(x).startsWith(ym)), s = computeStats(month), md = [...byDay(month).values()], y = ym.slice(0, 4), inYear = useMemo(() => new Map([...days].filter(([d]) => d.startsWith(y))), [days, y]), max = Math.max(1, ...[...inYear.values()].map(v => Math.abs(v.pnl)))
   const yd: string[] = []; for (let d = weekStart(`${y}-01-01`); d <= `${y}-12-31`; d = addDays(d, 1)) yd.push(d)
-  const notes = useMemo(() => new Map(data.routines.map(r => [r.date, r])), [data.routines]), news = useMemo(() => { const m = new Map<string, string[]>(); for (const e of events) if (e.impact === 'High' && relevant(e, settings)) { const d = dayKey(new Date(e.at)); m.set(d, [...(m.get(d) ?? []), `${new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(e.at)} ${e.currency} ${e.title}`]) } return m }, [events, settings, locale])
+  const notes = useMemo(() => new Map(data.routines.map(r => [r.date, r])), [data.routines]), news = useMemo(() => { const m = new Map<string, string[]>(); for (const e of events) if (e.impact === 'High' && relevant(e, settings)) { const d = dayKey(new Date(e.at)); m.set(d, [...(m.get(d) ?? []), `${new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(e.at)} ${nameOf(e)}`]) } return m }, [events, settings, locale])
   const compact = (n: number) => settings.privacy ? '••' : new Intl.NumberFormat(locale, { notation: 'compact', maximumSignificantDigits: 2, signDisplay: 'exceptZero' }).format(n)
   /** What a day shows: its text, its short text on a phone, and its colour. */
   const face = (l: Trade[], pnl: number) => {

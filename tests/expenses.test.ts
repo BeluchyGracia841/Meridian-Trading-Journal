@@ -28,7 +28,7 @@ it('reads real Excel, Word and CSV files', async () => {
 it('updates an expense already listed', () => { const old: any[] = [{ id: 'a', label: 'Loyer', amount: 1, category: 'housing' }]; expect(mergeExpenses(old, findExpenses('loyer 900\ngym 20')).map(x => x.id)).toEqual(['a', undefined]); expect(mergeExpenses(old, findExpenses('loyer 900'), '2026-12')[0].id).toBeUndefined() })
 it('keeps the data of a journal made before expenses existed, and reads its backup', async () => {
   const { Dexie } = await import('dexie'), { all, exportBackup, importBackup, JournalDB, save } = await import('../src/lib/db'), { COLLECTIONS } = await import('../src/lib/types')
-  const old = new Dexie('meridian-old'); old.version(3).stores(Object.fromEntries(COLLECTIONS.filter(c => c !== 'expenses' && c !== 'rituals').map(c => [c, c === 'trades' ? 'id, dirty, openedAt, accountId' : 'id, dirty'])))
+  const old = new Dexie('meridian-old'); old.version(3).stores(Object.fromEntries(COLLECTIONS.filter(c => !['expenses', 'rituals', 'infos', 'marks'].includes(c)).map(c => [c, c === 'trades' ? 'id, dirty, openedAt, accountId' : 'id, dirty'])))
   await old.table('payouts').put({ id: 'p', updatedAt: 1, dirty: 1, date: '2026-01-01', accountId: 'a', kind: 'payout', amount: 50, status: 'received' }); old.close()
   const db = new JournalDB('old'); expect((await all(db, 'payouts'))[0].amount).toBe(50); await save(db, 'expenses', { label: 'Loyer', amount: 5, category: 'housing' }); expect(await all(db, 'expenses')).toHaveLength(1)
   const b = structuredClone(await exportBackup(db)) as any; expect(JSON.stringify(b)).toContain('Loyer'); delete b.data.expenses
