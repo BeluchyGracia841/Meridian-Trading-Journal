@@ -1,0 +1,48 @@
+import type { Settings } from './types'
+import { dayKey, pad, weekStart } from './stats'
+import { relevant, type NewsEvent } from './news'
+
+export interface Alert { id: string; kind: 'routine' | 'news' | 'review'; title: string; body: string; to: string }
+const at = (d: Date, time: string) => { const [h, m] = time.split(':').map(Number), x = new Date(d); x.setHours(h || 0, m || 0, 0, 0); return x.getTime() }
+
+/** Reminders to show now. `fired` holds the ids already shown. */
+export function dueAlerts(now: Date, s: Settings, x: { events: NewsEvent[]; routineDone: number; reviewSaved: boolean }, fired: Set<string>): Alert[] {
+  const fr = s.lang === 'fr', t = (en: string, f: string) => fr ? f : en, r = s.reminders, n = now.getTime(), day = dayKey(now), out: Alert[] = []
+  // Opening the app up to four hours late still brings the routine up.
+  const start = at(now, r.routine.time)
+  if (r.routine.on && r.routine.days.includes(now.getDay()) && n >= start && n < start + 4 * 3600000 && x.routineDone < 1)
+    out.push({ id: `routine-${day}`, kind: 'routine', title: t('Time for your routine', 'C’est l’heure de ta routine'), body: t(`${Math.round(x.routineDone * 100)}% done today. Prepare before the first trade.`, `${Math.round(x.routineDone * 100)} % fait aujourd’hui. Prépare-toi avant le premier trade.`), to: '/routine' })
+  if (r.review.on && now.getDay() === r.review.day && n >= at(now, r.review.time) && !x.reviewSaved)
+    out.push({ id: `review-${weekStart(day)}`, kind: 'review', title: t('Close your week', 'Clôture ta semaine'), body: t('Read the coach’s comment, then write your review.', 'Lis le commentaire du coach, puis écris ton bilan.'), to: '/coach' })
+  if (r.news.on) {
+    const soon = x.events.filter(e => relevant(e, s) && e.at > n && e.at - n <= r.news.minutes * 60000)
+    // Several figures often come out at the same minute: one alert covers them.
+    for (const time of new Set(soon.map(e => e.at))) {
+      const g = soon.filter(e => e.at === time), min = Math.max(1, Math.round((time - n) / 60000)), d = new Date(time)
+      out.push({ id: `news-${time}`, kind: 'news', title: t(`${g[0].currency} news in ${min} min`, `Annonce ${g[0].currency} dans ${min} min`), body: `${pad(d.getHours())}:${pad(d.getMinutes())} · ${g.map(e => `${e.currency} ${e.title}`).join(', ')}`, to: '/news' })
+    }
+  }
+  return out.filter(a => !fired.has(a.id))
+}
+
+/* ---------- Phone and desktop calendars: these alarms work with the app closed ---------- */
+const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/([;,])/g, '\\$1').replace(/\r?\n/g, '\\n')
+const utc = (n: number) => new Date(n).toISOString().replace(/[-:]|\.\d{3}/g, '')
+const local = (d: Date) => `${dayKey(d).replaceAll('-', '')}T${pad(d.getHours())}${pad(d.getMinutes())}00`
+/** Calendar lines longer than 75 bytes must be folded. */
+function fold(line: string) {
+  const enc = new TextEncoder(); let out = '', n = 0
+  for (const ch of line) { const b = enc.encode(ch).length; if (n + b > 74) { out += '\r\n '; n = 1 } out += ch; n += b }
+  return out
+}
+export function toICS(s: Settings, events: NewsEvent[], now = new Date()) {
+  const fr = s.lang === 'fr', r = s.reminders, BY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'], L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Meridian//Trading journal//EN', 'CALSCALE:GREGORIAN']
+  const add = (uid: string, title: string, when: string[], alarm: number, body = '') => L.push('BEGIN:VEVENT', `UID:${uid}@meridian`, `DTSTAMP:${utc(now.getTime())}`, ...when, `SUMMARY:${esc(title)}`, ...(body ? [`DESCRIPTION:${esc(body)}`] : []), 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(title)}`, `TRIGGER:-PT${alarm}M`, 'END:VALARM', 'END:VEVENT')
+  // The first occurrence must fall on one of the chosen days.
+  const next = (days: number[], time: string) => { const d = new Date(at(now, time)); while (!days.includes(d.getDay())) d.setDate(d.getDate() + 1); return d }
+  const weekly = (days: number[], time: string) => { const d = next(days, time); return [`DTSTART:${local(d)}`, 'DURATION:PT30M', `RRULE:FREQ=WEEKLY;BYDAY=${days.map(x => BY[x]).join(',')}`] }
+  if (r.routine.on && r.routine.days.length) add('routine', fr ? 'Routine de trading' : 'Trading routine', weekly(r.routine.days, r.routine.time), 0, s.routine.join('\n'))
+  if (r.review.on) add('review', fr ? 'Bilan de la semaine' : 'Weekly review', weekly([r.review.day], r.review.time), 0)
+  if (r.news.on) events.filter(e => relevant(e, s) && e.at > now.getTime()).forEach((e, i) => add(`news-${e.at}-${e.currency}-${i}`, `${e.currency} ${e.title}`, [`DTSTART:${utc(e.at)}`, 'DURATION:PT15M'], r.news.minutes, [e.forecast && `${fr ? 'Prévision' : 'Forecast'} ${e.forecast}`, e.previous && `${fr ? 'Précédent' : 'Previous'} ${e.previous}`].filter(Boolean).join('\n')))
+  return [...L, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n'
+}

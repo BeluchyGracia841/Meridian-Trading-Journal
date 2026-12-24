@@ -1,0 +1,107 @@
+export interface Row { id: string; updatedAt: number; dirty: 0 | 1; deleted?: 0 | 1 }
+
+export type Direction = 'long' | 'short'
+export type Session = 'Tokyo' | 'London' | 'New York' | 'Off-hours'
+export type Emotion = 'calm' | 'confident' | 'anxious' | 'fomo' | 'frustrated' | 'euphoric' | 'tired'
+
+export interface Trade extends Row {
+  accountId: string
+  pair: string
+  direction: Direction
+  /** Local wall-clock time, YYYY-MM-DDTHH:mm */
+  openedAt: string
+  closedAt?: string
+  session: Session
+  strategyId?: string
+  size?: number
+  entry?: number
+  stop?: number
+  target?: number
+  exit?: number
+  /** Money at risk, in the account currency */
+  risk: number
+  /** Net result. Undefined means the trade is still open. */
+  pnl?: number
+  mistakes: string[]
+  emotion?: Emotion
+  confidence?: number
+  followedPlan?: boolean
+  before?: string
+  during?: string
+  after?: string
+  notes?: string
+  copyGroup?: string
+  copyMaster?: boolean
+}
+
+export interface PropRules {
+  firm: string
+  phase: 'evaluation' | 'verification' | 'funded'
+  targetPct: number
+  dailyLossPct: number
+  maxLossPct: number
+  trailing: boolean
+  minDays: number
+  consistencyPct: number
+  splitPct: number
+}
+export interface Account extends Row {
+  name: string
+  kind: 'personal' | 'prop' | 'demo'
+  broker?: string
+  balance: number
+  archived?: boolean
+  copyFrom?: string
+  copyRatio?: number
+  prop?: PropRules
+}
+export interface Strategy extends Row { name: string; description: string; rules: string[]; timeframe?: string; markets?: string }
+export interface Plan extends Row {
+  date: string; pair: string; bias: 'bullish' | 'bearish' | 'neutral'; direction: Direction
+  entry?: number; stop?: number; target?: number; strategyId?: string; accountId?: string
+  thesis: string; checks: string[]; status: 'planned' | 'taken' | 'skipped'
+}
+export interface MistakeLog extends Row { date: string; tag: string }
+export interface RoutineDay extends Row { date: string; done: string[] }
+export interface CheckIn extends Row { date: string; sleep: number; stress: number; focus: number; mood: number; note?: string }
+export interface Review extends Row { kind: 'week' | 'month'; period: string; well: string; wrong: string; lesson: string; goal: string; grade: number }
+export interface Lesson extends Row { title: string; category: string; url?: string; content: string; status: 'todo' | 'learning' | 'mastered' }
+export interface Payout extends Row { date: string; accountId: string; kind: 'payout' | 'fee'; amount: number; status: 'pending' | 'received'; note?: string }
+export interface Shot extends Row { tradeId: string; data: string; caption?: string }
+export interface BtTrade { direction: Direction; entryTime: number; exitTime: number; entry: number; stop: number; target: number; exit: number; r: number }
+export interface Backtest extends Row { name: string; market: string; source: 'replay' | 'auto'; synthetic: boolean; strategy: string; from: number; to: number; trades: BtTrade[]; notes?: string }
+
+export interface CoachReport { headline: string; summary: string; strengths: string[]; weaknesses: string[]; actions: string[]; question: string }
+/** An AI comment that was paid for, kept with the figures it was based on. */
+export interface CoachNote extends Row { kind: 'week' | 'month' | 'year'; period: string; accountId: string; at: number; n: number; net: number; report: CoachReport }
+
+export interface Reminders {
+  routine: { on: boolean; time: string; days: number[] }
+  news: { on: boolean; minutes: number; medium: boolean; mine: boolean }
+  review: { on: boolean; time: string; day: number }
+}
+export interface Settings extends Row {
+  lang: 'fr' | 'en'
+  theme: 'dark' | 'light' | 'system'
+  accent: string
+  pnlColors: 'classic' | 'accessible'
+  density: 'comfortable' | 'compact'
+  currency: string
+  privacy: boolean
+  riskPct: number
+  dailyLossPct: number
+  widgets: { id: string; on: boolean }[]
+  routine: string[]
+  mistakes: { tag: string; meaning: string }[]
+  rules: string[]
+  pairs: string[]
+  motion: 'full' | 'calm' | 'off'
+  reminders: Reminders
+}
+
+export interface Tables {
+  trades: Trade; accounts: Account; strategies: Strategy; plans: Plan; mistakes: MistakeLog; routines: RoutineDay
+  checkins: CheckIn; reviews: Review; lessons: Lesson; payouts: Payout; shots: Shot; backtests: Backtest; coach: CoachNote; settings: Settings
+}
+export type Collection = keyof Tables
+export const COLLECTIONS: Collection[] = ['trades', 'accounts', 'strategies', 'plans', 'mistakes', 'routines', 'checkins', 'reviews', 'lessons', 'payouts', 'shots', 'backtests', 'coach', 'settings']

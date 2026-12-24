@@ -1,0 +1,74 @@
+import { defaultSettings, save, uid, type JournalDB } from './db'
+import { rng } from './risk'
+import { addDays, parseDay, today, weekStart } from './stats'
+import type { Emotion, Session, Shot, Trade } from './types'
+
+/** Invented data for the demo profile only. Real profiles always start empty. */
+export async function seedDemo(db: JournalDB, lang: 'fr' | 'en') {
+  const r = rng(2026), f = lang === 'fr', now = today(), pick = <X,>(a: X[]) => a[Math.floor(r() * a.length)]
+  const s = defaultSettings(lang), T = s.mistakes.map(m => m.tag)
+  const [main, prop, copy] = [uid(), uid(), uid()], [st1, st2, st3] = [uid(), uid(), uid()]
+  await save(db, 'settings', s)
+  await save(db, 'accounts', [
+    { id: main, name: f ? 'Compte personnel' : 'Personal account', kind: 'personal', broker: 'Broker A', balance: 25000 },
+    { id: prop, name: 'Challenge 100K', kind: 'prop', broker: f ? 'Firme démo' : 'Demo firm', balance: 100000, prop: { firm: f ? 'Firme démo' : 'Demo firm', phase: 'evaluation', targetPct: 8, dailyLossPct: 5, maxLossPct: 10, trailing: false, minDays: 4, consistencyPct: 40, splitPct: 80 } },
+    { id: copy, name: f ? 'Compte copié 50K' : 'Copied account 50K', kind: 'personal', balance: 50000, copyFrom: main, copyRatio: 2 },
+  ])
+  await save(db, 'strategies', [
+    { id: st1, name: f ? 'Cassure de Londres' : 'London breakout', description: f ? 'Cassure du range asiatique, entrée au retest.' : 'Break of the Asian range, entry on the retest.', rules: f ? ['Range asiatique < 40 pips', 'Clôture M15 hors du range', 'Entrée au retest'] : ['Asian range < 40 pips', 'M15 close outside range', 'Enter on the retest'], timeframe: 'M15', markets: 'GBPUSD, EURUSD' },
+    { id: st2, name: f ? 'Prise de liquidité' : 'Liquidity sweep', description: f ? 'Balayage d’un plus haut ou plus bas, puis cassure de structure.' : 'Sweep of a high or low, then a break in structure.', rules: f ? ['Niveau H1 visible', 'Balayage puis réintégration', 'Cassure de structure M5'] : ['Visible H1 level', 'Sweep and reclaim', 'M5 structure break'], timeframe: 'M5', markets: 'XAUUSD, NAS100' },
+    { id: st3, name: f ? 'Repli de tendance' : 'Trend pullback', description: f ? 'Repli vers la moyenne 50 dans le sens de la tendance.' : 'Pullback to the 50 average with the trend.', rules: f ? ['Tendance H4 claire', 'Repli sur la MM50'] : ['Clear H4 trend', 'Pullback to the MA50'], timeframe: 'H1', markets: 'US30, GER40' },
+  ])
+  const trades: Partial<Trade>[] = [], shots: Partial<Shot>[] = []
+  const prices: Record<string, number> = { XAUUSD: 2650, GBPUSD: 1.27, EURUSD: 1.08, NAS100: 21400, US30: 43800, GER40: 20100 }
+  for (let d = 100; d >= 0; d--) {
+    const day = addDays(now, -d), wd = parseDay(day).getDay()
+    if (wd === 0 || wd === 6 || r() < 0.28) continue
+    const n = r() < 0.16 ? 3 : r() < 0.5 ? 2 : 1
+    for (let i = 0; i < n; i++) {
+      const pair = pick(Object.keys(prices)), sess = pick<Session>(['London', 'London', 'New York', 'New York', 'Tokyo']), base = sess === 'London' ? 8 : sess === 'New York' ? 14 : 2
+      const h = base + Math.floor(r() * 3), openedAt = `${day}T${String(h).padStart(2, '0')}:${String(Math.floor(r() * 60)).padStart(2, '0')}`
+      const plan = r() < 0.76, acct = r() < 0.6 ? main : prop, risk = acct === main ? 250 : 500, edge = (plan ? 0.54 : 0.3) + (pair === 'XAUUSD' ? 0.08 : pair === 'US30' ? -0.14 : 0) - (wd === 5 ? 0.12 : 0)
+      const win = r() < edge, be = !win && r() < 0.08, R = win ? 1 + r() * 1.7 : be ? 0 : -(0.75 + r() * 0.25), dir = pick(['long', 'short'] as const), p = prices[pair] * (1 + (r() - 0.5) * 0.03), dist = p * 0.0025, sg = dir === 'long' ? 1 : -1, dp = p < 10 ? 5 : 2
+      const id = uid(), group = acct === main && d < 45 ? uid() : undefined
+      const emotion: Emotion = plan ? pick(['calm', 'confident', 'calm', 'tired']) : pick(['fomo', 'frustrated', 'anxious', 'euphoric'])
+      const t: Partial<Trade> = {
+        id, accountId: acct, pair, direction: dir, openedAt, closedAt: `${day}T${String(h + 1 + Math.floor(r() * 3)).padStart(2, '0')}:15`, session: sess, strategyId: pick([st1, st2, st3]), size: Math.round(r() * 20 + 2) / 10,
+        entry: +p.toFixed(dp), stop: +(p - sg * dist).toFixed(dp), target: +(p + sg * dist * 2).toFixed(dp), exit: +(p + sg * dist * R).toFixed(dp), risk, pnl: Math.round(R * risk),
+        mistakes: plan ? [] : [pick(T)], emotion, confidence: plan ? 4 : 2, followedPlan: plan, copyGroup: group, copyMaster: group ? true : undefined,
+        before: plan ? (f ? 'Setup clair, niveau prévu la veille.' : 'Clear setup, level planned the day before.') : (f ? 'Le prix partait, je ne voulais pas rater le mouvement.' : 'Price was leaving and I did not want to miss it.'),
+        after: win ? (f ? 'Plan respecté jusqu’au bout.' : 'Followed the plan to the end.') : (f ? 'Perte acceptée, je passe à la suite.' : 'Loss accepted, moving on.'),
+      }
+      trades.push(t)
+      if (group) trades.push({ ...t, id: uid(), accountId: copy, copyMaster: undefined, risk: risk * 2, size: t.size! * 2, pnl: Math.round(R * risk * 2 - r() * 14) })
+      if (r() < 0.3) shots.push({ tradeId: id, data: fakeChart(r, dir, win), caption: f ? 'Graphique de démonstration' : 'Demo chart' })
+    }
+  }
+  await save(db, 'trades', trades as Trade[]); await save(db, 'shots', shots as Shot[])
+  const days = Array.from({ length: 45 }, (_, i) => addDays(now, -i)).filter(d => ![0, 6].includes(parseDay(d).getDay()))
+  await save(db, 'routines', days.map(date => ({ id: date, date, done: s.routine.filter(() => r() < 0.82) })))
+  await save(db, 'checkins', days.map(date => ({ id: date, date, sleep: 2 + Math.floor(r() * 4), stress: 1 + Math.floor(r() * 4), focus: 2 + Math.floor(r() * 4), mood: 2 + Math.floor(r() * 4) })))
+  await save(db, 'mistakes', days.slice(0, 12).filter(() => r() < 0.5).map(date => ({ date, tag: pick(T) })))
+  const wk = addDays(weekStart(now), -7)
+  await save(db, 'reviews', { id: `week-${wk}`, kind: 'week', period: wk, grade: 4, well: f ? 'Bonne patience à Londres.' : 'Good patience in London.', wrong: f ? 'Deux entrées sans plan vendredi.' : 'Two unplanned entries on Friday.', lesson: f ? 'Le vendredi, je réduis la taille.' : 'I cut size on Fridays.', goal: f ? 'Zéro trade hors plan.' : 'No off-plan trades.' })
+  await save(db, 'plans', [
+    { date: now, pair: 'XAUUSD', bias: 'bullish', direction: 'long', entry: 2648, stop: 2640, target: 2668, strategyId: st2, accountId: main, thesis: f ? 'Attendre le balayage du plus bas asiatique.' : 'Wait for a sweep of the Asian low.', checks: s.rules.slice(0, 3), status: 'planned' },
+    { date: now, pair: 'GBPUSD', bias: 'bearish', direction: 'short', entry: 1.274, stop: 1.277, target: 1.267, strategyId: st1, accountId: prop, thesis: f ? 'Cassure du range, puis retest.' : 'Range break, then retest.', checks: s.rules, status: 'planned' },
+  ])
+  await save(db, 'lessons', [
+    { title: f ? 'Espérance d’une stratégie' : 'Strategy expectancy', category: f ? 'Risque' : 'Risk', content: f ? 'Espérance = (taux de réussite × gain moyen) − (taux de perte × perte moyenne).\nUn taux de réussite de 40 % suffit si le gain moyen vaut deux fois la perte.' : 'Expectancy = (win rate × average win) − (loss rate × average loss).\nA 40% win rate is enough when the average win is twice the loss.', status: 'mastered' },
+    { title: f ? 'Cassure de structure' : 'Break of structure', category: f ? 'Analyse' : 'Analysis', content: f ? 'À revoir : distinguer un balayage d’une vraie cassure.' : 'To review: telling a sweep from a real break.', status: 'learning' },
+  ])
+  await save(db, 'payouts', [
+    { date: addDays(now, -60), accountId: prop, kind: 'fee', amount: 540, status: 'received', note: 'Challenge' }, { date: addDays(now, -20), accountId: main, kind: 'payout', amount: 1500, status: 'received' }, { date: addDays(now, -2), accountId: main, kind: 'payout', amount: 800, status: 'pending' },
+  ])
+}
+function fakeChart(r: () => number, dir: 'long' | 'short', win: boolean) {
+  let y = 100, out = ''
+  const trend = (dir === 'long') === win ? -1.6 : 1.6
+  for (let i = 0; i < 44; i++) {
+    const o = y; y += (r() - 0.5) * 13 + (i > 24 ? trend : -trend * 0.4); y = Math.max(18, Math.min(182, y)); const x = 14 + i * 6.8, c = y < o ? '#2b7a78' : '#30363d'
+    out += `<path d="M${x} ${Math.min(o, y) - r() * 7}V${Math.max(o, y) + r() * 7}" stroke="${c}"/><rect x="${x - 2}" y="${Math.min(o, y)}" width="4" height="${Math.max(1, Math.abs(y - o))}" fill="${c}"/>`
+  }
+  return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 320 200"><rect width="320" height="200" fill="#eef1f0"/><rect x="180" y="60" width="66" height="70" fill="#7d99a5" opacity=".3"/>${out}</svg>`)
+}
