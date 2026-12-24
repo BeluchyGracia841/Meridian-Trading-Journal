@@ -83,7 +83,12 @@ export interface Account extends Row {
   note?: string
   prop?: PropRules
 }
-export interface Strategy extends Row { name: string; description: string; rules: string[]; timeframe?: string; markets?: string }
+export interface Strategy extends Row { name: string; description: string; rules: string[]; timeframe?: string; markets?: string
+  /** Where the strategy stands. Without a value it is traded. */
+  state?: 'live' | 'test' | 'paused'
+  /** How to get out, and when to leave the setup alone. */
+  exit?: string; avoid?: string
+}
 export interface Plan extends Row {
   date: string; pair: string; bias: 'bullish' | 'bearish' | 'neutral'; direction: Direction
   entry?: number; stop?: number; target?: number; strategyId?: string; accountId?: string
@@ -97,9 +102,16 @@ export interface Ritual extends Row { name: string; steps: RitualStep[]; days: n
 export interface RitualLog { id: string; name: string; steps: RitualStep[]; done: string[]; free?: boolean }
 /** `done` holds the ticks of the former single list. */
 export interface RoutineDay extends Row { date: string; done: string[]; log?: RitualLog[]; rest?: boolean; note?: string }
-export interface CheckIn extends Row { date: string; sleep: number; stress: number; focus: number; mood: number; note?: string }
+export interface CheckIn extends Row { date: string; sleep: number; stress: number; focus: number; mood: number; note?: string; evening?: Evening }
+/** Looking back at the day, once trading is over. */
+export interface Evening { calm: number; trigger?: string; proud?: string }
 export interface Review extends Row { kind: 'week' | 'month'; period: string; well: string; wrong: string; lesson: string; goal: string; grade: number }
-export interface Lesson extends Row { title: string; category: string; url?: string; content: string; status: 'todo' | 'learning' | 'mastered' }
+export interface Lesson extends Row { title: string; category: string; url?: string; content: string; status: 'todo' | 'learning' | 'mastered'
+  /** Asked before the content is shown. */
+  question?: string
+  /** Next day to recall the note, and how many times in a row it was known. */
+  due?: string; step?: number
+}
 export interface Payout extends Row { date: string; accountId: string; kind: 'payout' | 'fee'; amount: number; status: 'pending' | 'received'; note?: string }
 export type ExpenseCategory = 'housing' | 'food' | 'bills' | 'transport' | 'family' | 'debt' | 'trading' | 'other'
 /** A living cost. Without `month` (YYYY-MM) it comes back every month. */
@@ -147,6 +159,10 @@ export interface Settings extends Row {
   limits?: { week?: number; month?: number }
   /** Result and weekdays off wanted each month. */
   goals?: { net?: number; off?: number }
+  /** What the trader decided to do when an emotion comes up. */
+  vows?: { id: string; when: string; then: string }[]
+  /** Lessons of the library whose question was answered. */
+  learned?: string[]
   /** Explanations hidden in the trade form. */
   noHelp?: boolean
 }

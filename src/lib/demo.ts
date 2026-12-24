@@ -9,6 +9,7 @@ export async function seedDemo(db: JournalDB, lang: 'fr' | 'en') {
   const r = rng(2026), f = lang === 'fr', now = today(), pick = <X,>(a: X[]) => a[Math.floor(r() * a.length)]
   const s = defaultSettings(lang), T = s.mistakes.map(m => m.tag)
   const [main, prop, copy] = [uid(), uid(), uid()], [st1, st2, st3] = [uid(), uid(), uid()]
+  s.vows = [{ id: 'v1', when: f ? 'je perds deux trades de suite' : 'I lose two trades in a row', then: f ? 'je ferme la plateforme jusqu’à demain' : 'I close the platform until tomorrow' }]
   await save(db, 'settings', s)
   await save(db, 'accounts', [
     { id: main, name: f ? 'Compte personnel' : 'Personal account', kind: 'personal', broker: 'Broker A', balance: 25000 },

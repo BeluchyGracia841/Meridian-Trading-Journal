@@ -52,6 +52,12 @@ Il n'y a rien d'autre à régler : chaque personne crée son compte (nom d'utili
 - **Rapports** : graphiques à l'écran, dans le PDF et à l'impression, choix des parties, commentaire, fichier Excel détaillé.
 - **Galerie** : une carte par capture, rapport complet du trade, légende, suppression (une ou plusieurs), comparaison de deux captures, entraînement de l'œil.
 
+## Psychologie, stratégies et formation
+
+- **Psychologie** : point du matin, bilan du soir, engagements « si… alors… » rappelés pendant la respiration, effet du sommeil, de l'humeur et du stress, réactions après un gain ou une perte.
+- **Stratégies** : verdict à partir de 30 trades avec fourchette probable, comparaison, checklist avant d'entrer, états (tradée, en test, en pause), modèles, variantes, fiche PDF.
+- **Formation** : 14 leçons courtes avec question, leçons conseillées d'après les trades, quiz, notes à réviser à intervalles croissants, lexique.
+
 ## Le coach et le plan de trading
 
 - **Mon plan de trading** : écris ton plan, ou importe un fichier Word (.docx) ou PDF de 4 Mo au plus. L'app repère les règles courantes (risque, trades par jour, ratio, horaires, marchés, annonces) et te les fait vérifier. Un PDF scanné, sans texte, n'est pas lisible.
