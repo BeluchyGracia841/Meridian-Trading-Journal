@@ -6,11 +6,13 @@ export class JournalDB extends Dexie {
   constructor(profileId: string) {
     super(`meridian-${profileId}`)
     this.version(1).stores({
-      ...Object.fromEntries(COLLECTIONS.filter(c => c !== 'coach').map(c => [c, 'id, dirty'])),
+      ...Object.fromEntries(COLLECTIONS.filter(c => c !== 'tplan' && c !== 'files').map(c => [c, 'id, dirty'])),
       shots: 'id, dirty, tradeId',
       meta: 'key',
     })
     this.version(2).stores({ coach: 'id, dirty' })
+    // The paid AI comments were replaced by the built-in coach.
+    this.version(3).stores({ coach: null, tplan: 'id, dirty', files: 'id, dirty' })
   }
   of<C extends Collection>(c: C) { return this.table(c) as Table<Tables[C], string> }
   get meta() { return this.table('meta') as Table<{ key: string; value: string }, string> }

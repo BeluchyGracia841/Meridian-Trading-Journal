@@ -4,7 +4,7 @@ import { COLLECTIONS, type Settings, type Tables, type Trade } from './types'
 import { defaultSettings, JournalDB, onLocalChange, save, type Profile } from './db'
 import { supabase, supabaseRemote, syncOnce } from './sync'
 
-type Data = { [K in Exclude<keyof Tables, 'settings' | 'shots'>]: Tables[K][] }
+type Data = { [K in Exclude<keyof Tables, 'settings' | 'shots' | 'files'>]: Tables[K][] }
 export type T = (en: string, fr: string) => string
 export type SyncState = 'local' | 'idle' | 'syncing' | 'offline' | 'error' | 'signed-out'
 interface Ctx {
@@ -48,7 +48,7 @@ export function AppProvider({ profile, onExit, children }: { profile: Profile; o
   const db = useMemo(() => new JournalDB(profile.id), [profile.id])
   useEffect(() => () => db.close(), [db])
   const all = useLiveQuery(async () => {
-    const names = COLLECTIONS.filter(c => c !== 'shots')
+    const names = COLLECTIONS.filter(c => c !== 'shots' && c !== 'files')
     const rows = await Promise.all(names.map(async c => (await db.of(c).toArray()).filter(r => !r.deleted)))
     return Object.fromEntries(names.map((c, i) => [c, rows[i]])) as unknown as Data & { settings: Settings[] }
   }, [db])

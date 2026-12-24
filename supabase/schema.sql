@@ -4,7 +4,7 @@
 
 create table if not exists public.records (
   user_id    uuid        not null references auth.users (id) on delete cascade,
-  collection text        not null check (collection in ('trades','accounts','strategies','plans','mistakes','routines','checkins','reviews','lessons','payouts','shots','backtests','coach','settings')),
+  collection text        not null check (collection in ('trades','accounts','strategies','plans','mistakes','routines','checkins','reviews','lessons','payouts','shots','backtests','tplan','files','settings')),
   id         text        not null,
   data       jsonb       not null default '{}'::jsonb,
   updated_at bigint      not null,               -- client edit time, ms
@@ -14,7 +14,7 @@ create table if not exists public.records (
 );
 -- Brings a table created by an earlier version up to date.
 alter table public.records drop constraint if exists records_collection_check;
-alter table public.records add constraint records_collection_check check (collection in ('trades','accounts','strategies','plans','mistakes','routines','checkins','reviews','lessons','payouts','shots','backtests','coach','settings'));
+alter table public.records add constraint records_collection_check check (collection in ('trades','accounts','strategies','plans','mistakes','routines','checkins','reviews','lessons','payouts','shots','backtests','tplan','files','settings'));
 create index if not exists records_pull on public.records (user_id, server_at);
 
 -- Last edit wins: an older edit arriving late never overwrites a newer one.

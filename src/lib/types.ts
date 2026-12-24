@@ -32,6 +32,8 @@ export interface Trade extends Row {
   notes?: string
   copyGroup?: string
   copyMaster?: boolean
+  /** Major announcement near the entry; minutes from the entry to it. */
+  news?: { title: string; min: number }
 }
 
 export interface PropRules {
@@ -72,8 +74,13 @@ export interface BtTrade { direction: Direction; entryTime: number; exitTime: nu
 export interface Backtest extends Row { name: string; market: string; source: 'replay' | 'auto'; synthetic: boolean; strategy: string; from: number; to: number; trades: BtTrade[]; notes?: string }
 
 export interface CoachReport { headline: string; summary: string; strengths: string[]; weaknesses: string[]; actions: string[]; question: string }
-/** An AI comment that was paid for, kept with the figures it was based on. */
-export interface CoachNote extends Row { kind: 'week' | 'month' | 'year'; period: string; accountId: string; at: number; n: number; net: number; report: CoachReport }
+
+/** Rules the coach can check. Risk per trade and daily loss live in Settings, which the whole app uses. */
+export interface PlanRules { pairs: string[]; sessions: Session[]; from?: string; to?: string; maxTrades?: number; maxLosses?: number; minRR?: number; newsMinutes?: number }
+/** The trader's own plan: one row, id "main". */
+export interface TradingPlan extends Row { text: string; rules: PlanRules; file?: { name: string; size: number } }
+/** The original document, id "plan". Kept apart because it is heavy. */
+export interface PlanFile extends Row { name: string; data: string }
 
 export interface Reminders {
   routine: { on: boolean; time: string; days: number[] }
@@ -101,7 +108,7 @@ export interface Settings extends Row {
 
 export interface Tables {
   trades: Trade; accounts: Account; strategies: Strategy; plans: Plan; mistakes: MistakeLog; routines: RoutineDay
-  checkins: CheckIn; reviews: Review; lessons: Lesson; payouts: Payout; shots: Shot; backtests: Backtest; coach: CoachNote; settings: Settings
+  checkins: CheckIn; reviews: Review; lessons: Lesson; payouts: Payout; shots: Shot; backtests: Backtest; tplan: TradingPlan; files: PlanFile; settings: Settings
 }
 export type Collection = keyof Tables
-export const COLLECTIONS: Collection[] = ['trades', 'accounts', 'strategies', 'plans', 'mistakes', 'routines', 'checkins', 'reviews', 'lessons', 'payouts', 'shots', 'backtests', 'coach', 'settings']
+export const COLLECTIONS: Collection[] = ['trades', 'accounts', 'strategies', 'plans', 'mistakes', 'routines', 'checkins', 'reviews', 'lessons', 'payouts', 'shots', 'backtests', 'tplan', 'files', 'settings']

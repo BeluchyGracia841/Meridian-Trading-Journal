@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { Settings } from './types'
 
 export type Impact = 'High' | 'Medium' | 'Low' | 'Holiday'
@@ -37,8 +37,3 @@ export function loadNews(force = false) {
 export const useNews = () => useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f) } }, () => state)
 /** The current time, refreshed often enough for countdowns. */
 export function useNow(every = 20000) { const [n, set] = useState(() => Date.now()); useEffect(() => { const h = setInterval(() => set(Date.now()), every); return () => clearInterval(h) }, [every]); return n }
-/** Major events near now for one market, for the warning in the trade editor. */
-export function useNearNews(pair: string | undefined, minutes = 30) {
-  const { events } = useNews(), now = useNow()
-  return useMemo(() => { const c = currenciesOf(pair ?? ''); return events.find(e => e.impact === 'High' && Math.abs(e.at - now) <= minutes * 60000 && (e.currency === 'ALL' || c.includes(e.currency))) }, [events, now, pair, minutes])
-}

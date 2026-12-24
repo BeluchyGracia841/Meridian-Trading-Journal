@@ -3,7 +3,6 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "functions": { "api/coach.ts": { "maxDuration": 120 } },
   "rewrites": [{ "source": "/((?!api/|assets/|sw\\.js|icon\\.svg|manifest\\.webmanifest).*)", "destination": "/index.html" }],
   "headers": [
     { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },

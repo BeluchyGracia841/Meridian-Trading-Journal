@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ImagePlus, Trash2, X } from 'lucide-react'
+import { Bot, ImagePlus, Trash2, X } from 'lucide-react'
 import { useApp } from '../lib/app'
 import { remove, removeTrades, save, uid } from '../lib/db'
 import { lossOn, propStatus } from '../lib/risk'
-import { useNearNews } from '../lib/news'
+import { checkTrade, newTradeHints, stampNews } from '../lib/advisor'
+import { useNews } from '../lib/news'
 import { fx, nowLocal, outcome, rOf, sessionAt } from '../lib/stats'
 import type { Emotion, Session, Trade } from '../lib/types'
 import { Btn, Check, Field, Modal, Num, Scale, Tabs, Tag } from './kit'
@@ -28,7 +29,7 @@ export function TradeEditor({ initial }: { initial: Partial<Trade> }) {
     const openedAt = initial.openedAt ?? nowLocal()
     return { direction: 'long', mistakes: [], risk: Math.round(bal * settings.riskPct) / 100, session: sessionAt(new Date(openedAt)), ...initial, accountId: acc, openedAt }
   })
-  const near = useNearNews(initial.id ? undefined : d.pair)
+  const { events } = useNews()
   const [added, setAdded] = useState<string[]>([]), [copyTo, setCopyTo] = useState<string[] | null>(null), [busy, setBusy] = useState(false)
   const set = (p: Partial<Trade>) => setD(x => ({ ...x, ...p }))
   const shots = useLiveQuery(async () => initial.id ? (await db.of('shots').where('tradeId').equals(initial.id).toArray()).filter(s => !s.deleted) : [], [initial.id]) ?? []
@@ -45,12 +46,17 @@ export function TradeEditor({ initial }: { initial: Partial<Trade> }) {
   const rr = d.entry && d.stop && d.target && d.entry !== d.stop ? Math.abs(d.target - d.entry) / Math.abs(d.entry - d.stop) : null
   const badStop = !!d.entry && !!d.stop && (d.direction === 'long' ? d.stop >= d.entry : d.stop <= d.entry)
 
+  // The coach reads the trade while it is typed. It advises and never blocks.
+  const plan = data.tplan.find(p => p.id === 'main'), ctx = { plan, settings, accounts: data.accounts, trades: data.trades, events, t }
+  const typed = { ...d, id: d.id ?? '', pair: (d.pair ?? '').trim(), risk: d.risk ?? 0 } as Trade, ready = !!typed.pair && !!d.openedAt
+  const breaches = ready ? checkTrade(typed, ctx) : [], hints = ready && !d.id ? newTradeHints(typed, ctx, n => money(n)) : [], advice = [...breaches.map(b => b.text), ...hints]
+
   const submit = async (e: FormEvent) => {
     e.preventDefault(); if (busy || !d.accountId) return
     if (d.closedAt && d.closedAt < d.openedAt!) return toast(t('The exit time is before the entry time.', 'L’heure de sortie précède l’heure d’entrée.'))
     setBusy(true)
     const id = d.id ?? uid(), group = !d.id && copies.length ? uid() : d.copyGroup
-    const base = { ...d, id, pair: d.pair!.trim().toUpperCase(), risk: d.risk ?? 0, copyGroup: group, copyMaster: !d.id && group ? true : d.copyMaster } as Trade
+    const base = { ...d, id, pair: d.pair!.trim().toUpperCase(), risk: d.risk ?? 0, copyGroup: group, copyMaster: !d.id && group ? true : d.copyMaster, news: stampNews(typed, initial, events) } as Trade
     const rows = [base]
     if (!d.id) for (const cid of copies) {
       const k = accounts.find(a => a.id === cid)?.copyRatio ?? 1
@@ -66,7 +72,7 @@ export function TradeEditor({ initial }: { initial: Partial<Trade> }) {
   return <Modal wide title={d.id ? `${d.pair}` : t('New trade', 'Nouveau trade')} onClose={closeEditor} footer={<>
     {d.id && <Btn kind="quiet" className="danger" icon={Trash2} style={{ marginRight: 'auto' }} onClick={async () => { if (await ask(t('Delete this trade?', 'Supprimer ce trade ?'), t('Its screenshots are deleted too. This cannot be undone.', 'Ses captures seront aussi supprimées. C’est irréversible.'), t('Delete trade', 'Supprimer le trade'))) { await removeTrades(db, [d.id!]); toast(t('Trade deleted', 'Trade supprimé')); closeEditor() } }}>{t('Delete', 'Supprimer')}</Btn>}
     <Btn onClick={closeEditor}>{t('Cancel', 'Annuler')}</Btn><Btn kind="primary" type="submit" form="trade-form" disabled={busy}>{t('Save trade', 'Enregistrer le trade')}</Btn></>}>
-    <form id="trade-form" className="stack" onSubmit={submit}>{near && <p className="note warn" role="alert"><span><strong>{t('Major news around now:', 'Annonce majeure en ce moment :')}</strong> {near.currency} {near.title}, {new Date(near.at).toTimeString().slice(0, 5)}. {t('Spreads and slippage can widen.', 'Les spreads et le slippage peuvent augmenter.')}</span></p>}
+    <form id="trade-form" className="stack" onSubmit={submit}>
       {d.risk! > room && <div className="note bad" role="alert">{t(`This risk is above what you can still lose today on this account (${money(room)}).`, `Ce risque dépasse ce que tu peux encore perdre aujourd’hui sur ce compte (${money(room)}).`)}</div>}
       <div className="form">
         <Field label={t('Account', 'Compte')}><select value={d.accountId} onChange={e => { set({ accountId: e.target.value }); setCopyTo(null) }}>{accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
@@ -85,6 +91,7 @@ export function TradeEditor({ initial }: { initial: Partial<Trade> }) {
         <Field label={t('Net result', 'Résultat net')} hint={R === undefined ? t('Leave empty while the trade is open', 'Laisse vide si le trade est ouvert') : `${fx(R, 2)}R`}><Num value={d.pnl} unit={settings.currency} onChange={pnl => set({ pnl })} /></Field>
       </div>
       {!d.id && followers.length > 0 && <div className="field"><span>{t('Also record on copied accounts', 'Enregistrer aussi sur les comptes copiés')}</span><div className="row">{followers.map(a => <Check key={a.id} checked={copies.includes(a.id)} onChange={v => setCopyTo(v ? [...copies, a.id] : copies.filter(x => x !== a.id))}>{a.name} ×{a.copyRatio ?? 1}</Check>)}</div></div>}
+      {ready && (advice.length > 0 || plan) && <div className={`note ${breaches.length ? 'warn' : hints.length ? '' : 'good'} advice`} role="status"><Bot size={18} aria-hidden /><div><strong>{breaches.length ? t('The coach: this trade is outside your rules', 'Le coach : ce trade sort de tes règles') : hints.length ? t('The coach', 'Le coach') : t('The coach: in line with your plan', 'Le coach : conforme à ton plan')}</strong>{advice.length > 0 && <ul className="why">{advice.map((x, i) => <li key={i}>{x}</li>)}</ul>}</div></div>}
       <div className="field"><span>{t('Did you follow your plan?', 'As-tu suivi ton plan ?')}</span><div className="chips"><button type="button" aria-pressed={d.followedPlan === true} onClick={() => set({ followedPlan: true })}>{t('Yes', 'Oui')}</button><button type="button" aria-pressed={d.followedPlan === false} onClick={() => set({ followedPlan: false })}>{t('No', 'Non')}</button></div></div>
       <div className="field"><span>{t('Mistakes', 'Erreurs')}</span><div className="chips">{[...new Set([...settings.mistakes.map(m => m.tag), ...d.mistakes!])].map(m => <button key={m} type="button" aria-pressed={d.mistakes!.includes(m)} onClick={() => set({ mistakes: d.mistakes!.includes(m) ? d.mistakes!.filter(x => x !== m) : [...d.mistakes!, m] })}>{m}</button>)}</div></div>
       <div className="grid g2">

@@ -59,6 +59,16 @@ const planner: Build = c => {
   const curve = tube(g, [[-1.6, .35], [-1, .5], [-.55, 0], [-.2, -.35], [.2, .2], [.6, .1], [1, .75], [1.5, 1.15]].map(a => new Vector3(a[0], a[1], 0)), .035, mat(c.accent)), b = ball(g, .14, mat(c.accent, { emissive: c.accent, emissiveIntensity: .5 }))
   return { g, tick: t => { g.rotation.y = -.5 + sin(t * .35) * .2; b.position.copy(curve.getPoint(ease((t * .2) % 1.25))) } }
 }
+/** A plan on a clipboard: its rules are ticked one after the other. */
+const tradingPlan: Build = c => {
+  const g = new Group(), ticks: Group[] = []; box(g, 2.1, 2.8, .12, mat(c.accent)); box(g, 1.84, 2.45, .05, mat('#F6F4EE'), 0, -.08, .09); box(g, .8, .24, .16, mat(c.ink, { metalness: .5 }), 0, 1.36, .08); ring(g, .13, .035, mat(c.ink, { metalness: .5 }), 0, 1.52, .08)
+  for (let i = 0; i < 4; i++) {
+    const y = .72 - i * .52, w = .95 - (i % 2) * .22; box(g, w, .09, .03, mat('#7C8B90'), -.12 + w / 2, y, .13); box(g, .34, .34, .03, mat('#DDE3E1'), -.56, y, .13)
+    const k = group(g, -.56, y, .2), m = mat(c.gain, { emissive: c.gain, emissiveIntensity: .25 }), a = box(k, .17, .07, .06, m, -.08, -.04, 0), b = box(k, .34, .07, .06, m, .07, .04, 0); a.rotation.z = -PI / 4; b.rotation.z = PI / 4; ticks.push(k)
+  }
+  const pen = group(g, .95, -.6, .5); cyl(pen, .06, 1.2, mat(c.loss)); cyl(pen, .06, .2, mat(c.ink), 0, -.7, 0, .06).rotation.x = 0; put(pen, new Mesh(new ConeGeometry(.06, .16, 20), mat(c.accent)), 0, -.87, 0).rotation.x = PI; pen.rotation.z = -.5
+  return { g, tick: t => { g.rotation.set(-.12, -.35 + sin(t * .4) * .22, .03); g.position.y = sin(t * .8) * .05; ticks.forEach((k, i) => k.scale.setScalar(.001 + ease((t % 9 - .5 - i * .8) * 2.5) * (1 - ease((t % 9 - 8.3) * 2)))); pen.position.y = -.6 + sin(t * 1.6) * .1 } }
+}
 const calendar: Build = c => {
   const g = new Group(), cells: Mesh[] = []; g.rotation.x = .75
   for (let i = 0; i < 35; i++) { const w = i % 7 > 4, r = rnd(i + 3), m = box(g, .4, 1, .4, mat(w ? c.panel : r > .38 ? c.gain : c.loss), (i % 7 - 3) * .47, 0, (floor(i / 7) - 2) * .47); m.userData.h = w ? .08 : .15 + r * .75; cells.push(m) }
@@ -187,7 +197,7 @@ const gate: Build = c => {
 export const SCENES: Record<string, Build> = {
   '/': dashboard, '/journal': journal, '/planner': planner, '/calendar': calendar, '/analytics': analytics, '/news': news,
   '/calculator': calculator, '/risk': risk, '/accounts': accounts, '/copier': copier, '/prop': prop, '/payouts': payouts,
-  '/coach': coach, '/psychology': psychology, '/mistakes': mistakes, '/routine': routine, '/weekly': weekly, '/monthly': monthly, '/reminders': reminders,
+  '/coach': coach, '/plan': tradingPlan, '/psychology': psychology, '/mistakes': mistakes, '/routine': routine, '/weekly': weekly, '/monthly': monthly, '/reminders': reminders,
   '/backtesting': backtesting, '/strategies': strategies, '/education': education, '/gallery': gallery, '/reports': reports,
   '/profile': profile, '/sync': syncing, '/settings': settings, gate,
 }

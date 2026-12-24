@@ -28,7 +28,7 @@ export async function syncOnce(db: JournalDB, remote: Remote) {
   let pushed = 0, pulled = 0
   for (const c of COLLECTIONS) {
     const dirty = await db.of(c).where('dirty').equals(1).toArray()
-    const size = c === 'shots' ? 5 : 200
+    const size = c === 'files' ? 1 : c === 'shots' ? 5 : 200
     for (let i = 0; i < dirty.length; i += size) {
       const batch = dirty.slice(i, i + size)
       await remote.push(batch.map(({ id, updatedAt, dirty: _d, deleted, ...data }) => ({ collection: c, id, data: deleted ? {} : data, updated_at: updatedAt, deleted: !!deleted })))

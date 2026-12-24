@@ -10,7 +10,7 @@ Journal de trading complet, privé et bilingue (français, anglais). Il fonction
 |---|---|
 | Espace de trading | Tableau de bord, journal, plan de trade, calendrier de performance, annonces économiques, analyses |
 | Risque et capital | Calcul de position, gestion du risque, comptes, suivi de copie, prop firms, retraits |
-| Développement du trader | Coach (semaine, mois, année), psychologie, suivi des erreurs, routine, rappels, bilans de semaine et du mois |
+| Développement du trader | Plan de trading (texte, Word, PDF), coach gratuit, psychologie, suivi des erreurs, routine, rappels, bilans de semaine et du mois |
 | Laboratoire | Backtesting (replay et test de règles), stratégies, formation, galerie de captures |
 | Rapports | PDF, Excel, CSV, impression |
 | Utilisateur et système | Profils, compte en ligne, synchronisation, hors ligne, sauvegarde, personnalisation |
@@ -49,22 +49,18 @@ Les comptes et la synchronisation utilisent [Supabase](https://supabase.com).
 
 La clé « anon » (ou « publishable ») est faite pour être publique : les règles de sécurité de la base isolent chaque utilisateur. **N'utilise jamais la clé `service_role` ici.** En local, copie `.env.example` vers `.env`.
 
-## Activer le coach IA (facultatif)
+## Le coach et le plan de trading
 
-Sans réglage, le coach donne une analyse calculée sur l'appareil, gratuite et hors ligne. Pour ajouter les commentaires de Claude, l'IA d'Anthropic :
+- **Mon plan de trading** : écris ton plan, ou importe un fichier Word (.docx) ou PDF de 4 Mo au plus. L'app repère les règles courantes (risque, trades par jour, ratio, horaires, marchés, annonces) et te les fait vérifier. Un PDF scanné, sans texte, n'est pas lisible.
+- **Le coach** compare tes trades à ce plan, suit tes erreurs courantes, tient compte des annonces majeures et te conseille pendant la saisie d'un trade.
 
-1. Crée une clé sur [platform.claude.com](https://platform.claude.com) et fixe une limite de dépenses mensuelle.
-2. Dans Vercel, Settings, Environment Variables, ajoute `ANTHROPIC_API_KEY` et `COACH_ACCESS_CODE` (12 caractères ou plus, difficile à deviner), puis redéploie.
-3. Donne le code aux personnes que tu autorises. **Chaque commentaire est facturé sur ta clé.**
-
-La clé reste sur le serveur. **Ne la préfixe jamais par `VITE_`**, cela la rendrait publique. Le modèle utilisé demande à Anthropic de conserver les échanges 30 jours. L'app envoie les chiffres de la période, et les notes seulement si l'utilisateur coche la case.
-
-En local, mets ces deux variables dans `.env`.
+Le coach applique des règles fixes sur l'appareil. Il est gratuit, fonctionne sans clé et n'envoie rien. Ce n'est pas une IA générative : il ne comprend pas le texte libre au-delà des règles repérées.
 
 ## Annonces et rappels
 
 - Les annonces viennent du flux public hebdomadaire de Forex Factory, relayé par `api/calendar.ts`. Ce flux n'est pas garanti et ne contient pas les résultats publiés. Vérifie ses conditions avant un usage commercial.
 - Les rappels s'affichent quand Meridian est ouvert, même en arrière-plan. App fermée, utilise le fichier agenda (`.ics`) de la page Rappels.
+- Une annonce proche d'un trade est gardée avec lui à l'enregistrement : les trades plus anciens ou importés n'ont pas cette information.
 - Ces deux fonctions ont besoin du dossier `api/`, donc de Vercel ou d'un hébergeur compatible.
 
 ## À savoir
@@ -81,7 +77,7 @@ En local, mets ces deux variables dans `.env`.
 src/lib      données, statistiques, risque, backtest, synchronisation (sans interface)
 src/ui       composants, graphiques, éditeur de trade, navigation
 src/pages    un fichier par famille
-api          fonctions serveur : coach IA, annonces économiques
+api          fonction serveur : annonces économiques
 supabase     schéma de la base en ligne
 tests        calculs, exports, synchronisation sur un vrai Postgres
 ```
@@ -90,4 +86,4 @@ React, TypeScript, Vite, Dexie (IndexedDB), Supabase, Three.js, Lightweight Char
 
 ## English
 
-Requires Node.js 22+. Run `npm install` then `npm run dev`. To publish, import the repository at vercel.com/new. Data stays in each visitor's browser unless you connect Supabase: run `supabase/schema.sql`, then set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Never use the `service_role` key. For AI coach comments, set `ANTHROPIC_API_KEY` and `COACH_ACCESS_CODE` (12+ characters) on the server; every comment is billed to that key. Never prefix them with `VITE_`.
+Requires Node.js 22+. Run `npm install` then `npm run dev`. To publish, import the repository at vercel.com/new. Data stays in each visitor's browser unless you connect Supabase: run `supabase/schema.sql`, then set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Never use the `service_role` key. The coach is free and rule-based, and runs on the device: it checks trades against the plan you write or import (.docx, PDF).

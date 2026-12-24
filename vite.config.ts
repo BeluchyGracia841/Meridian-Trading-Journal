@@ -1,9 +1,7 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { createHash } from 'node:crypto'
-import { loadEnv } from 'vite'
 import * as calendar from './api/calendar.ts'
-import * as coach from './api/coach.ts'
 
 /** Emits a service worker that precaches every built file, so all screens open offline. */
 const offline = () => ({
@@ -25,11 +23,9 @@ e.waitUntil(self.clients.matchAll({type:'window'}).then(w=>{if(!w.length)return 
   },
 })
 /** Runs the functions in api/ on this computer, as Vercel does once published. */
-const localApi = (mode: string) => {
-  const routes: Record<string, Record<string, unknown>> = { '/api/calendar': calendar, '/api/coach': coach }
+const localApi = () => {
+  const routes: Record<string, Record<string, unknown>> = { '/api/calendar': calendar }
   const mount = (server: { middlewares: { use: (f: (req: any, res: any, next: () => void) => void) => void } }) => {
-    const env = loadEnv(mode, process.cwd(), '')
-    for (const k of ['ANTHROPIC_API_KEY', 'COACH_ACCESS_CODE']) if (env[k]) process.env[k] = env[k]
     server.middlewares.use(async (req, res, next) => {
       const mod = routes[req.url.split('?')[0]]; if (!mod) return next()
       const run = mod[req.method] as ((r: Request) => Promise<Response>) | undefined
@@ -41,4 +37,4 @@ const localApi = (mode: string) => {
   }
   return { name: 'local-api', configureServer: mount, configurePreviewServer: mount }
 }
-export default defineConfig(({ mode }) => ({ plugins: [react(), offline(), localApi(mode)], build: { chunkSizeWarningLimit: 700 }, test: { environment: 'node', setupFiles: ['fake-indexeddb/auto'] } }))
+export default defineConfig({ plugins: [react(), offline(), localApi()], build: { chunkSizeWarningLimit: 700 }, test: { environment: 'node', setupFiles: ['fake-indexeddb/auto'] } })
