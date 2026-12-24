@@ -95,3 +95,6 @@ input:not([type=checkbox]):not([type=range]):not([type=file]):not([type=color]),
 @media(max-width:860px){.page-head{min-height:0;padding:122px 0 0}.page-head>div:first-child{max-width:calc(100% - 20px)}.backdrop{height:430px}.next{display:none}.top{gap:4px}.top .theme-btn{margin-left:auto}.alerts{right:14px;bottom:14px}.gate-art{min-height:560px}.backdrop.centred canvas{top:0;height:55%}}
 @media print{.backdrop,.alerts{display:none!important}.card{box-shadow:none}}
 .plan-text{min-height:420px;line-height:1.55}.stack.tight{gap:8px}.note svg{flex:none;margin-top:2px}.why{display:grid;gap:4px;padding-left:18px;list-style:disc;margin:4px 0 0}.advice>div{flex:1;min-width:0}.mistake{display:grid;gap:5px;padding-bottom:12px;border-bottom:1px solid var(--line)}.mistake:last-child{border:0;padding:0}
+
+.whoami{position:sticky;bottom:-18px;z-index:1;margin:auto 0 -18px;display:grid;gap:8px;padding:12px 0 18px;border-top:1px solid var(--line);background:var(--side)}.whoami>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;padding:0 4px}.code{font:600 1.15rem/1.4 ui-monospace,Consolas,monospace;letter-spacing:.04em;padding:14px 16px;border-radius:10px;border:1px dashed var(--accent);user-select:all;overflow-wrap:anywhere}
+.toast:empty{display:none}

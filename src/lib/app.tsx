@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { useLiveQuery } from 'dexie-react-hooks'
 import { COLLECTIONS, type Settings, type Tables, type Trade } from './types'
 import { defaultSettings, JournalDB, onLocalChange, save, type Profile } from './db'
-import { supabase, supabaseRemote, syncOnce } from './sync'
+import { AccountError, accountRemote } from './account'
+import { syncOnce } from './sync'
 
 type Data = { [K in Exclude<keyof Tables, 'settings' | 'shots' | 'files'>]: Tables[K][] }
 export type T = (en: string, fr: string) => string
@@ -72,18 +73,18 @@ export function AppProvider({ profile, onExit, children }: { profile: Profile; o
   }, [settings, all])
   useEffect(() => { if (!toastMsg) return; const h = setTimeout(() => setToast(''), 3500); return () => clearTimeout(h) }, [toastMsg])
 
-  const busy = useRef(false), again = useRef(false)
+  const running = useRef<Promise<void>>(null), again = useRef(false)
   const syncNow = useCallback(async () => {
-    if (profile.kind !== 'cloud' || !supabase) return
+    if (profile.kind !== 'cloud') return
     if (!navigator.onLine) return setSync('offline')
-    if (busy.current) { again.current = true; return }
-    busy.current = true; setSync('syncing')
-    try {
-      const { data } = await supabase.auth.getSession()
-      if (data.session?.user.id !== profile.id) setSync('signed-out')
-      else { do { again.current = false; await syncOnce(db, supabaseRemote(supabase, profile.id)) } while (again.current); setSync('idle') }
-    } catch (e) { console.error('Sync failed', e); setSync(navigator.onLine ? 'error' : 'offline') }
-    finally { busy.current = false }
+    if (running.current) { again.current = true; return running.current }
+    setSync('syncing')
+    running.current = (async () => {
+      try { do { again.current = false; await syncOnce(db, accountRemote(profile.id)) } while (again.current); setSync('idle') }
+      catch (e) { const code = e instanceof AccountError ? e.code : ''; if (code !== 'signed-out' && code !== 'offline') console.error('Sync failed', e); setSync(code === 'signed-out' ? code : code === 'offline' || !navigator.onLine ? 'offline' : 'error') }
+      finally { running.current = null }
+    })()
+    return running.current
   }, [db, profile])
   useEffect(() => {
     if (profile.kind !== 'cloud') return

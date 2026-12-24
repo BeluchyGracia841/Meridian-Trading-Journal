@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { createHash } from 'node:crypto'
 import * as calendar from './api/calendar.ts'
+import * as account from './api/account.ts'
 
 /** Emits a service worker that precaches every built file, so all screens open offline. */
 const offline = () => ({
@@ -24,7 +25,9 @@ e.waitUntil(self.clients.matchAll({type:'window'}).then(w=>{if(!w.length)return 
 })
 /** Runs the functions in api/ on this computer, as Vercel does once published. */
 const localApi = () => {
-  const routes: Record<string, Record<string, unknown>> = { '/api/calendar': calendar }
+  const routes: Record<string, Record<string, unknown>> = { '/api/calendar': calendar, '/api/account': account }
+  // MERIDIAN_LOCAL_DB=1 gives this computer its own accounts, in a database that ends with the server.
+  if (process.env.MERIDIAN_LOCAL_DB) { const pg = import('@electric-sql/pglite').then(m => new m.PGlite()); account.useDatabase(async (q, a) => (await (await pg).query(q, a as any[])).rows as any[]) }
   const mount = (server: { middlewares: { use: (f: (req: any, res: any, next: () => void) => void) => void } }) => {
     server.middlewares.use(async (req, res, next) => {
       const mod = routes[req.url.split('?')[0]]; if (!mod) return next()

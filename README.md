@@ -38,20 +38,21 @@ npm run dev
 
 Sans autre réglage, chaque visiteur garde ses données dans son propre navigateur.
 
-## Ajouter les comptes en ligne (facultatif)
+## Activer les comptes en ligne (facultatif)
 
-Les comptes et la synchronisation utilisent [Supabase](https://supabase.com).
+Avec une base Postgres, chaque personne crée un compte (nom d'utilisateur et mot de passe) et retrouve son journal sur tous ses appareils.
 
-1. Crée un projet Supabase.
-2. Ouvre SQL Editor, colle le contenu de `supabase/schema.sql`, puis exécute-le.
-3. Dans Authentication, URL Configuration, mets l'adresse de ton site Vercel dans Site URL.
-4. Dans Vercel, Settings, Environment Variables, ajoute `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY`, puis redéploie.
+1. Dans Vercel, ouvre le projet, puis Storage, puis Create Database, et choisis **Neon** (offre gratuite).
+2. Relie la base au projet. Vercel ajoute lui-même `DATABASE_URL`.
+3. Redéploie. Les tables se créent seules à la première inscription.
 
-La clé « anon » (ou « publishable ») est faite pour être publique : les règles de sécurité de la base isolent chaque utilisateur. **N'utilise jamais la clé `service_role` ici.** En local, copie `.env.example` vers `.env`.
+Les mots de passe et les codes de secours ne sont jamais enregistrés en clair. Comme il n'y a pas d'e-mail, le code de secours affiché à l'inscription est le seul moyen de remplacer un mot de passe oublié. Les journaux sont stockés sans chiffrement de bout en bout : le propriétaire de la base peut techniquement les lire. Chaque compte dispose de 60 Mo.
+
+En local, `MERIDIAN_LOCAL_DB=1 npm run dev` active les comptes avec une base temporaire.
 
 ## Le coach et le plan de trading
 
-- **Mon plan de trading** : écris ton plan, ou importe un fichier Word (.docx) ou PDF de 4 Mo au plus. L'app repère les règles courantes (risque, trades par jour, ratio, horaires, marchés, annonces) et te les fait vérifier. Un PDF scanné, sans texte, n'est pas lisible.
+- **Mon plan de trading** : écris ton plan, ou importe un fichier Word (.docx) ou PDF de 3 Mo au plus. L'app repère les règles courantes (risque, trades par jour, ratio, horaires, marchés, annonces) et te les fait vérifier. Un PDF scanné, sans texte, n'est pas lisible.
 - **Le coach** compare tes trades à ce plan, suit tes erreurs courantes, tient compte des annonces majeures et te conseille pendant la saisie d'un trade.
 
 Le coach applique des règles fixes sur l'appareil. Il est gratuit, fonctionne sans clé et n'envoie rien. Ce n'est pas une IA générative : il ne comprend pas le texte libre au-delà des règles repérées.
@@ -77,13 +78,12 @@ Le coach applique des règles fixes sur l'appareil. Il est gratuit, fonctionne s
 src/lib      données, statistiques, risque, backtest, synchronisation (sans interface)
 src/ui       composants, graphiques, éditeur de trade, navigation
 src/pages    un fichier par famille
-api          fonction serveur : annonces économiques
-supabase     schéma de la base en ligne
+api          fonctions serveur : annonces économiques, comptes et synchronisation
 tests        calculs, exports, synchronisation sur un vrai Postgres
 ```
 
-React, TypeScript, Vite, Dexie (IndexedDB), Supabase, Three.js, Lightweight Charts™ de [TradingView](https://www.tradingview.com/).
+React, TypeScript, Vite, Dexie (IndexedDB), Neon Postgres, Three.js, Lightweight Charts™ de [TradingView](https://www.tradingview.com/).
 
 ## English
 
-Requires Node.js 22+. Run `npm install` then `npm run dev`. To publish, import the repository at vercel.com/new. Data stays in each visitor's browser unless you connect Supabase: run `supabase/schema.sql`, then set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Never use the `service_role` key. The coach is free and rule-based, and runs on the device: it checks trades against the plan you write or import (.docx, PDF).
+Requires Node.js 22+. Run `npm install` then `npm run dev`. To publish, import the repository at vercel.com/new. Data stays in each visitor's browser unless you connect a Neon Postgres database in Vercel (Storage), which sets `DATABASE_URL` and turns on accounts with a username and password. The coach is free and rule-based, and runs on the device: it checks trades against the plan you write or import (.docx, PDF).

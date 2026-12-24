@@ -97,7 +97,7 @@ export async function importBackup(db: JournalDB, raw: unknown) {
 }
 
 /* ---------- Profiles ---------- */
-export interface Profile { id: string; name: string; kind: 'local' | 'demo' | 'cloud'; email?: string }
+export interface Profile { id: string; name: string; kind: 'local' | 'demo' | 'cloud' }
 const PK = 'meridian.profiles', CK = 'meridian.current'
 export const getProfiles = (): Profile[] => { try { return JSON.parse(localStorage.getItem(PK) ?? '[]') } catch { return [] } }
 export const setProfiles = (p: Profile[]) => localStorage.setItem(PK, JSON.stringify(p))
