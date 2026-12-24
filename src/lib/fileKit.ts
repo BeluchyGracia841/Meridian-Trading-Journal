@@ -18,6 +18,24 @@ export async function pdfDoc(title: string, lines: string[]) {
       doc.setFontSize(10); bold(true); ink(dark); doc.text(L(name), M, y); bold(false); doc.setDrawColor(211, 220, 218); doc.line(M, Y(ys[0]), W - M, Y(ys[0])); doc.setDrawColor(150, 101, 10); doc.setLineWidth(1.4); ys.forEach((v, n) => { if (n) doc.line(X(n - 1), Y(ys[n - 1]), X(n), Y(v)) }); doc.setLineWidth(.5)
       y += H + 36
     },
+    bars(name: string, data: [string, number][], fmt: (n: number) => string) {
+      if (!data.length) return
+      const h = 17, pos = Math.max(0, ...data.map(d => d[1])), neg = Math.max(0, ...data.map(d => -d[1])), x0 = M + 120, wide = W - 2 * M - 210, zero = x0 + neg / (pos + neg || 1) * wide
+      room(70 + data.length * h); doc.setFontSize(11); bold(true); ink(dark); doc.text(L(name), M, y); bold(false); doc.setFontSize(8.5); y += 16
+      for (const [l, v] of data) { const w = Math.abs(v) / (pos + neg || 1) * wide; ink(dark); doc.text(L(l).slice(0, 24), M, y + 7); if (v >= 0) doc.setFillColor(41, 169, 126); else doc.setFillColor(229, 96, 77); if (w > .2) doc.rect(v >= 0 ? zero : zero - w, y, w, 9, 'F'); doc.text(L(fmt(v)), W - M, y + 7, { align: 'right' }); y += h }
+      y += 14
+    },
+    text(name: string, body: string) {
+      if (!body.trim()) return
+      room(90); doc.setFontSize(11); bold(true); ink(dark); doc.text(L(name), M, y); bold(false); doc.setFontSize(9.5); y += 16
+      for (const l of body.split('\n').flatMap(p => doc.splitTextToSize(L(p) || ' ', W - 2 * M) as string[])) { room(54); doc.setFontSize(9.5); ink(dark); doc.text(l, M, y); y += 13 }
+      y += 14
+    },
+    image(bytes: Uint8Array, width: number, height: number, caption?: string) {
+      const w = Math.min(W - 2 * M, (PH - 160) * width / height), h = w * height / width; room(h + (caption ? 60 : 44)); doc.addImage(bytes, 'JPEG', M, y, w, h); y += h + 12
+      if (caption) { doc.setFontSize(9); ink(grey); doc.text(L(caption), M, y, { maxWidth: W - 2 * M }); y += 12 }
+      y += 10
+    },
     section(name: string, head: string[], body: string[][], right: number[] = []) {
       if (!body.length) return
       room(120); doc.setFontSize(11); bold(true); ink(dark); doc.text(L(name), M, y); bold(false)

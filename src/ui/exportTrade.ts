@@ -8,7 +8,7 @@ import { EMOTIONS } from './emotions'
 import { download } from './kit'
 
 /** Older Excel versions cannot show WebP, so screenshots are written as JPEG. */
-async function jpeg(src: string): Promise<SheetImage | null> {
+export async function jpeg(src: string): Promise<SheetImage | null> {
   try {
     const i = new Image(); i.src = src; await i.decode()
     const c = document.createElement('canvas'), width = c.width = i.naturalWidth, height = c.height = i.naturalHeight, g = c.getContext('2d')!

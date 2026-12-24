@@ -1,14 +1,12 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Pencil, Plus, Trash2 } from 'lucide-react'
+import { AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { useApp } from '../lib/app'
-import { remove } from '../lib/db'
 import { dailyRisk, INSTRUMENTS, isFuture, lossOn, pipValue, positionSize } from '../lib/risk'
 import { balanceOf, propStatus } from '../lib/prop'
-import { fx, computeStats, today } from '../lib/stats'
+import { fx, today } from '../lib/stats'
 import type { Account, Trade } from '../lib/types'
-import { AccountForm, useKinds } from '../ui/forms'
 import { Forecast, Guards, Habits, KeepRules, Light, NoAccount, OpenRisk, useGuard } from './riskmore'
-import { Btn, Card, Empty, Field, Meter, Money, Num, Page, Stat, Tabs, Tag } from '../ui/kit'
+import { Card, Empty, Field, Meter, Money, Num, Page, Stat, Tabs, Tag } from '../ui/kit'
 
 function useAccount() {
   const { data, accountId, settings } = useApp(), list = data.accounts.filter(a => !a.archived), [id, setId] = useState(accountId === 'all' ? list[0]?.id ?? '' : accountId), acc = list.find(a => a.id === id)
@@ -33,13 +31,6 @@ export function Risk() {
     <Card title={t('What is left today', 'Ce qu’il te reste aujourd’hui')}><div className="stack"><div className="stats"><Stat label={t('Trades left', 'Trades restants')} value={left} sub={t(`${r.max} at most per day`, `${r.max} au plus par jour`)} /><Stat label={t('Can still lose', 'Perte encore possible')} value={money(room)} /><Stat label={t('Daily limit', 'Limite du jour')} value={money(r.limit)} /><Stat label={t('Risk per trade', 'Risque par trade')} value={money(r.perTrade)} /></div><div><div className="row between small" style={{ marginBottom: 6 }}><span>{t('Limit used', 'Limite consommée')}</span><strong>{Math.round(r.used * 100)} %</strong></div><Meter value={r.used} label={t('Limit used', 'Limite consommée')} tone={r.used >= 0.8 ? 'loss' : r.used >= 0.5 ? 'warn' : 'gain'} /></div><div className={`note ${left === 0 ? 'bad' : left === 1 ? 'warn' : 'good'}`}>{left > 1 ? <CheckCircle2 size={16} aria-hidden /> : <AlertTriangle size={16} aria-hidden />}{left === 0 ? t('No trade fits in your limit. Stop here for today.', 'Plus aucun trade ne tient dans ta limite. Arrête-toi pour aujourd’hui.') : left === 1 ? t('Only 1 trade left today. Be very selective, or stop here.', 'Il te reste 1 seul trade. Sois très sélectif, ou arrête-toi.') : t(`You can still take ${left} trades at this size.`, `Tu peux encore prendre ${left} trades à cette taille.`)}</div></div></Card></div>
     {G && <><Habits x={G} /><Forecast x={G} /></>}
     <Card title={t('If you hit a losing streak', 'En cas de série perdante')}><div className="scroll"><table><thead><tr><th>{t('Losses in a row', 'Pertes d’affilée')}</th><th className="r">{t('Balance left', 'Solde restant')}</th><th className="r">{t('Decline', 'Baisse')}</th><th className="r">{t('Gain needed to recover', 'Gain requis pour revenir')}</th></tr></thead><tbody>{[3, 5, 8, 10, 15, 20].map(n => { const k = Math.max(0, 1 - p) ** n; return <tr key={n}><td>{n}</td><td className="r">{money((bal ?? 0) * k, { digits: 0 })}</td><td className="r">{fx(((1 - k) * 100), 1)} %</td><td className="r">{k > 0 ? `${fx(((1 / k - 1) * 100), 1)} %` : '–'}</td></tr> })}</tbody></table></div></Card></Page>
-}
-
-export function Accounts() {
-  const { t, data, db, money, ask, toast } = useApp(), [f, setF] = useState<Partial<Account> | null>(null), KIND = useKinds()
-  const del = async (a: Account) => { const n = data.trades.filter(x => x.accountId === a.id).length; if (n) return toast(t(`This account has ${n} trades. Archive it instead.`, `Ce compte contient ${n} trades. Archive-le plutôt.`)); if (await ask(t(`Delete ${a.name}?`, `Supprimer ${a.name} ?`), t('This account has no trades.', 'Ce compte ne contient aucun trade.'), t('Delete account', 'Supprimer le compte'))) void remove(db, 'accounts', a.id) }
-  return <Page title={t('Accounts', 'Comptes')} lead={t('One place for every account you trade.', 'Tous tes comptes au même endroit.')} actions={<Btn kind="primary" icon={Plus} onClick={() => setF({ kind: 'personal', balance: 10000, name: '' })}>{t('Add an account', 'Ajouter un compte')}</Btn>}>{!data.accounts.length ? <Empty title={t('No account yet', 'Aucun compte')} body={t('Add a personal, demo or prop firm account to start recording trades.', 'Ajoute un compte personnel, démo ou prop firm pour commencer à noter tes trades.')} /> : <Card><div className="scroll"><table><thead><tr><th>{t('Account', 'Compte')}</th><th>Type</th><th className="r">{t('Starting balance', 'Solde initial')}</th><th className="r">{t('Current balance', 'Solde actuel')}</th><th className="r">P&L</th><th className="r">Trades</th><th className="r">{t('Win rate', 'Réussite')}</th><th /></tr></thead><tbody>{data.accounts.map(a => { const s = computeStats(data.trades.filter(x => x.accountId === a.id)); return <tr key={a.id} style={a.archived ? { opacity: .55 } : undefined}><td><strong>{a.name}</strong>{a.broker && <div className="muted small">{a.broker}</div>}</td><td><Tag>{KIND[a.kind]}</Tag>{a.archived && <> <Tag>{t('Archived', 'Archivé')}</Tag></>}</td><td className="r">{money(a.balance)}</td><td className="r"><strong>{money(balanceOf(a, data.trades, data.payouts))}</strong></td><td className="r"><Money n={s.net} /></td><td className="r">{s.n}</td><td className="r">{Math.round(s.winRate * 100)} %</td><td className="r"><Btn kind="quiet" icon={Pencil} aria-label={t(`Edit ${a.name}`, `Modifier ${a.name}`)} onClick={() => setF(a)} /><Btn kind="quiet" icon={Trash2} aria-label={t(`Delete ${a.name}`, `Supprimer ${a.name}`)} onClick={() => del(a)} /></td></tr> })}</tbody></table></div></Card>}
-    {f && <AccountForm initial={f} onClose={() => setF(null)} />}</Page>
 }
 
 export function Copier() {

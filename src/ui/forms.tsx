@@ -30,9 +30,10 @@ export function AccountForm({ initial, title, onClose, onSaved }: { initial: Par
     <div className="form">
       <Field label={t('Name', 'Nom')}><input required value={f.name ?? ''} placeholder={f.kind === 'prop' ? 'Challenge 100K' : undefined} onChange={e => set({ name: e.target.value })} /></Field>
       <Field label="Type"><select value={f.kind} onChange={e => set({ kind: e.target.value as Account['kind'], ...(e.target.value === 'prop' && !r ? { prop: { ...RULE0, start: today() } } : {}) })}>{Object.entries(KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-      <Field label={t('Starting balance', 'Solde initial')}><Num required min={1} value={f.balance} unit={settings.currency} onChange={balance => set({ balance })} /></Field>
-      <Field label="Broker"><input value={f.broker ?? ''} onChange={e => set({ broker: e.target.value })} /></Field>
+      <Field label={t('Starting balance', 'Solde initial')} hint={t('The amount before your first recorded trade.', 'Le montant avant ton premier trade noté.')}><Num required min={1} value={f.balance} unit={settings.currency} onChange={balance => set({ balance })} /></Field>
+      <Field label="Broker" hint={t('Where the account is open.', 'Là où le compte est ouvert.')}><input value={f.broker ?? ''} onChange={e => set({ broker: e.target.value })} /></Field>
       <Field label={t('Copies trades from', 'Copie les trades de')}><select value={f.copyFrom ?? ''} onChange={e => set({ copyFrom: e.target.value || undefined, copyRatio: f.copyRatio ?? 1 })}><option value="">{t('No account', 'Aucun compte')}</option>{data.accounts.filter(a => a.id !== f.id && !a.copyFrom && (!a.archived || a.id === f.copyFrom)).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
+      {f.kind !== 'prop' && <Field label={t('Balance to reach', 'Solde à atteindre')} hint={t('Optional. Shows your progress on the account.', 'Facultatif. Montre ta progression sur le compte.')}><Num min={0} value={f.goal} unit={settings.currency} onChange={goal => set({ goal })} /></Field>}
       {f.copyFrom && <Field label={t('Copy ratio', 'Ratio de copie')} hint={t('2 means twice the size', '2 = taille doublée')}><Num required min={0.01} value={f.copyRatio} onChange={copyRatio => set({ copyRatio })} unit="×" /></Field>}
     </div>
     {f.kind === 'prop' && r && <>
@@ -55,6 +56,7 @@ export function AccountForm({ initial, title, onClose, onSaved }: { initial: Par
         <Field label={t('No trade around major news', 'Pas de trade autour des annonces')}><Num min={0} max={60} unit="min" value={r.newsMinutes} onChange={newsMinutes => rule({ newsMinutes })} /></Field>
       </div><Check checked={!!r.noWeekend} onChange={noWeekend => rule({ noWeekend })}>{t('No open position over the weekend', 'Pas de position ouverte le week-end')}</Check></div></details>
     </>}
+    <Field label={t('Notes', 'Notes')} hint={t('Leverage, server, what this account is for. Never write a password here.', 'Levier, serveur, à quoi sert ce compte. N’écris jamais de mot de passe ici.')}><textarea rows={2} maxLength={500} value={f.note ?? ''} onChange={e => set({ note: e.target.value })} /></Field>
     {f.id && <Check checked={!!f.archived} onChange={archived => set({ archived })}>{t('Archive this account', 'Archiver ce compte')}</Check>}
   </form></Modal>
 }

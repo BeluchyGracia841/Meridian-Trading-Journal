@@ -1,27 +1,13 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { ArrowDown, ArrowUp, Download, FileSpreadsheet, FileText, LogOut, Plus, Share2, Printer, Table2, Trash2, Upload } from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { ArrowDown, ArrowUp, Download, LogOut, Plus, Share2, Trash2, Upload } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ACCENTS, useApp } from '../lib/app'
 import { deleteProfile, exportBackup, importBackup, INVITE } from '../lib/db'
-import { csvReport, excelReport, pdfReport, type ReportInput } from '../lib/report'
-import { fx, addDays, computeStats, equityCurve, groupBy, parseDay, today, tradeDay, weekStart } from '../lib/stats'
+import { fx, today } from '../lib/stats'
 import { accountMessage, changePassword, rename } from '../lib/account'
 import { RecoveryCode } from '../ui/RecoveryCode'
 import type { Settings } from '../lib/types'
-import { LineChart } from '../ui/charts'
 import { Btn, Card, Check, Field, FileBtn, Num, Page, Stat, Tabs, download } from '../ui/kit'
-import { GroupTable, Insights, NoTrades, pf } from './workspace'
-
-export function Reports() {
-  const { t, trades, data, money, fmtDate, settings, profile, toast, locale } = useApp(), [span, setSpan] = useState<'week' | 'month' | 'quarter' | 'year' | 'all' | 'custom'>('month'), [a, setA] = useState(addDays(today(), -30)), [b, setB] = useState(today()), [busy, setBusy] = useState(false)
-  const now = today(), q = Math.floor(parseDay(now).getMonth() / 3) * 3 + 1, all = trades.map(tradeDay).sort(), [from, to] = span === 'week' ? [weekStart(now), now] : span === 'month' ? [now.slice(0, 8) + '01', now] : span === 'quarter' ? [`${now.slice(0, 5)}${String(q).padStart(2, '0')}-01`, now] : span === 'year' ? [now.slice(0, 5) + '01-01', now] : span === 'custom' ? [a, b] : [all[0] ?? now, now]
-  const ts = useMemo(() => trades.filter(x => tradeDay(x) >= from && tradeDay(x) <= to), [trades, from, to]), s = computeStats(ts), period = `${fmtDate(from, { dateStyle: 'medium' })} – ${fmtDate(to, { dateStyle: 'medium' })}`, sn = Object.fromEntries(data.strategies.map(x => [x.id, x.name]))
-  // Exports always contain real amounts, even when the screen hides them.
-  const plain = (n: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: settings.currency, currencyDisplay: 'code', maximumFractionDigits: 2 }).format(n)
-  const input: ReportInput = { trades: ts, accounts: data.accounts, strategies: data.strategies, title: t('Performance report', 'Rapport de performance'), period, owner: profile.name, currency: settings.currency, t, money: plain }
-  const run = async (kind: 'pdf' | 'xlsx' | 'csv') => { setBusy(true); try { const file = `meridian-${from}-${to}.${kind}`; if (kind === 'csv') download(file, csvReport(input), 'text/csv;charset=utf-8'); else download(file, await (kind === 'pdf' ? pdfReport : excelReport)(input)); toast(t(`${file} created`, `${file} créé`)) } catch (e) { console.error(e); toast(t('The file could not be created. Try again.', 'Le fichier n’a pas pu être créé. Réessaie.')) } finally { setBusy(false) } }
-  return <Page title={t('Performance report', 'Rapport de performance')} lead={period} actions={<div className="row no-print"><Btn kind="primary" icon={FileText} disabled={busy || !s.n} onClick={() => run('pdf')}>PDF</Btn><Btn icon={FileSpreadsheet} disabled={busy || !ts.length} onClick={() => run('xlsx')}>Excel</Btn><Btn icon={Table2} disabled={busy || !ts.length} onClick={() => run('csv')}>CSV</Btn><Btn icon={Printer} aria-label={t('Print', 'Imprimer')} onClick={() => print()} /></div>}><div className="row no-print"><Tabs label={t('Period', 'Période')} value={span} onChange={setSpan} items={[['week', t('Week', 'Semaine')], ['month', t('Month', 'Mois')], ['quarter', t('Quarter', 'Trimestre')], ['year', t('Year', 'Année')], ['all', t('All', 'Tout')], ['custom', t('Custom', 'Au choix')]]} />{span === 'custom' && <><input type="date" style={{ width: 'auto' }} aria-label={t('From', 'Du')} value={a} max={b} onChange={e => e.target.value && setA(e.target.value)} /><input type="date" style={{ width: 'auto' }} aria-label={t('To', 'Au')} value={b} min={a} onChange={e => e.target.value && setB(e.target.value)} /></>}</div>{!s.n ? <NoTrades /> : <><Card><div className="stats"><Stat label={t('Net result', 'Résultat net')} value={money(s.net, { sign: true })} tone={s.net} /><Stat label="Trades" value={s.n} /><Stat label={t('Win rate', 'Taux de réussite')} value={`${Math.round(s.winRate * 100)} %`} /><Stat label={t('Profit factor', 'Facteur de profit')} value={pf(s.profitFactor)} /><Stat label={t('Average R', 'R moyen')} value={`${fx(s.avgR, 2)}R`} /><Stat label={t('Max drawdown', 'Drawdown max')} value={money(-s.maxDD)} /></div></Card><Card title={t('Cumulative result', 'Résultat cumulé')}><LineChart zero label={t('Cumulative result', 'Résultat cumulé')} fmt={n => money(n)} points={equityCurve(ts).map(c => ({ x: fmtDate(c.day), y: c.equity }))} /></Card><div className="grid g2"><Card title={t('By market', 'Par marché')}><GroupTable label={t('Market', 'Marché')} groups={groupBy(ts, x => x.pair)} /></Card><Card title={t('By strategy', 'Par stratégie')}><GroupTable label={t('Strategy', 'Stratégie')} groups={groupBy(ts, x => sn[x.strategyId!] ?? t('No strategy', 'Sans stratégie'))} /></Card></div><Card title={t('What your trades say', 'Ce que disent tes trades')}><Insights trades={ts} /></Card></>}</Page>
-}
 
 function Password() {
   const { t, profile } = useApp(), [current, setCurrent] = useState(''), [next, setNext] = useState(''), [msg, setMsg] = useState(''), [code, setCode] = useState(''), [busy, setBusy] = useState(false), has = !!profile.pass

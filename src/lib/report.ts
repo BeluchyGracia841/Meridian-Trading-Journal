@@ -1,9 +1,11 @@
 import type { T } from './app'
-import { fx, closedSorted, computeStats, equityCurve, groupBy, rOf } from './stats'
+import { breakdown, dimName, exitName, lengthText, minutes, months, type Dim, type DimCtx } from './perf'
+import { EMOTIONS } from '../ui/emotions'
+import { fx, byDay, isClosed, closedSorted, computeStats, equityCurve, groupBy, rOf } from './stats'
 import { toCSV } from './csv'
 import type { Account, Strategy, Trade } from './types'
 
-export interface ReportInput { trades: Trade[]; accounts: Account[]; strategies: Strategy[]; title: string; period: string; owner: string; currency: string; t: T; money: (n: number) => string }
+export interface ReportInput { trades: Trade[]; accounts: Account[]; strategies: Strategy[]; title: string; period: string; owner: string; currency: string; t: T; money: (n: number) => string; prev?: Trade[]; comment?: string; parts?: ReportPart[]; weekdays?: string[] }
 const names = (i: ReportInput) => Object.fromEntries([...i.accounts, ...i.strategies].map(x => [x.id, x.name]))
 export function tradeRows(i: ReportInput): (string | number | undefined)[][] {
   const n = names(i), { t } = i
@@ -19,12 +21,14 @@ export const csvReport = (i: ReportInput) => toCSV(tradeRows(i))
 export async function excelReport(i: ReportInput): Promise<Blob> {
   const { default: write } = await import('write-excel-file/browser')
   const head = (r: (string | number | undefined)[]) => r.map(v => ({ value: String(v ?? ''), fontWeight: 'bold' as const, backgroundColor: '#E4EAE9' })), body = (r: (string | number | undefined)[]) => r.map(v => v === undefined || v === '' ? null : typeof v === 'number' ? { value: v, type: Number } : { value: String(v), type: String })
-  const rows = tradeRows(i), group = (l: string, g: ReturnType<typeof groupBy>) => [head([l, 'Trades', i.t('Win rate (%)', 'Réussite (%)'), i.t('Average R', 'R moyen'), 'P&L']), ...g.map(x => body([x.key, x.n, Math.round(x.winRate * 1000) / 10, Math.round(x.avgR * 100) / 100, Math.round(x.net * 100) / 100])), []], n = names(i)
+  const rows = tradeRows(i), group = (l: string, g: ReturnType<typeof groupBy>) => [head([l, 'Trades', i.t('Win rate (%)', 'Réussite (%)'), i.t('Average R', 'R moyen'), 'P&L']), ...g.map(x => body([x.key, x.n, Math.round(x.winRate * 1000) / 10, Math.round(x.avgR * 100) / 100, Math.round(x.net * 100) / 100])), []], days = byDay(i.trades), r2 = (n: number) => Math.round(n * 100) / 100, wide = [{ width: 30 }, { width: 12 }, { width: 14 }, { width: 14 }, { width: 14 }], by = (d: Dim) => { const g = breakdown(i.trades, d, { accounts: i.accounts, strategies: i.strategies, weekdays: i.weekdays ?? [], t: i.t }); return g.length ? group(dimName(d, i.t), g) : [] }
   return write([
     { sheet: i.t('Summary', 'Résumé'), columns: [{ width: 28 }, { width: 18 }], data: [head([i.title, i.period]), ...summaryRows(i).map(body)] },
     { sheet: 'Trades', columns: rows[0].map((_, k) => ({ width: k === 16 ? 40 : 16 })), stickyRowsCount: 1, data: [head(rows[0]), ...rows.slice(1).map(body)] },
-    { sheet: i.t('Breakdown', 'Détail'), columns: [{ width: 26 }, { width: 12 }, { width: 14 }, { width: 14 }, { width: 14 }], data: [...group(i.t('Market', 'Marché'), groupBy(i.trades, x => x.pair)), ...group('Session', groupBy(i.trades, x => x.session)), ...group(i.t('Strategy', 'Stratégie'), groupBy(i.trades, x => n[x.strategyId!]))] },
-  ] as any).toBlob()
+    { sheet: i.t('Days', 'Jours'), columns: [{ width: 14 }, { width: 10 }, { width: 14 }, { width: 16 }, { width: 14 }], stickyRowsCount: 1, data: [head(['Date', 'Trades', 'P&L', i.t('Running total', 'Cumul'), 'Drawdown']), ...equityCurve(i.trades).map(c => body([c.day, days.get(c.day)!.trades.length, r2(c.pnl), r2(c.equity), r2(c.dd)]))] },
+    { sheet: i.t('Breakdown', 'Détail'), columns: wide, data: (['month', 'account', 'pair', 'strategy', 'direction', 'session', ...(i.weekdays ? ['weekday' as const] : []), 'hour', 'length'] as Dim[]).flatMap(by) },
+    { sheet: i.t('Discipline', 'Discipline'), columns: wide, data: (['plan', 'grade', 'exit', 'emotion', 'mistake', 'rank'] as Dim[]).flatMap(by) },
+  ].filter(x => x.data.length) as any).toBlob()
 }
 export interface SheetImage { content: Blob; width: number; height: number }
 /** One trade on one readable sheet, with its screenshots below. */
@@ -56,22 +60,33 @@ export async function excelTrade(x: Trade, i: Omit<ReportInput, 'trades' | 'titl
 }
 /** The built-in PDF fonts are Latin-1: swap the few characters they lack. */
 export const latin = (s: string) => s.replace(/[\u202F\u00A0\u2009]/g, ' ').replace(/−/g, '-').replace(/’/g, "'").replace(/∞/g, 'inf.').replace(/[^\x20-\x7E\u00A1-\u00FF€–]/g, '')
+export type ReportPart = 'charts' | 'groups' | 'discipline' | 'trades'
+export const REPORT_PARTS: ReportPart[] = ['charts', 'groups', 'discipline', 'trades']
 export async function pdfReport(i: ReportInput): Promise<Blob> {
-  const [{ jsPDF }, { default: table }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
-  const doc = new jsPDF({ unit: 'pt', format: 'a4' }), W = doc.internal.pageSize.getWidth(), M = 42, { t } = i, s = computeStats(i.trades), L = (x: string) => latin(x), ink = (c: [number, number, number]) => doc.setTextColor(...c)
-  doc.setFillColor(15, 21, 23); doc.rect(0, 0, W, 96, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(20); ink([233, 238, 237]); doc.text(L(i.title), M, 46); doc.setFont('helvetica', 'normal'); doc.setFontSize(10); ink([170, 185, 186]); doc.text(L(`${i.owner}  |  ${i.period}`), M, 66); doc.text('Meridian', W - M, 46, { align: 'right' })
-  const k: [string, string][] = [[t('Net result', 'Résultat net'), i.money(s.net)], [t('Win rate', 'Taux de réussite'), `${Math.round(s.winRate * 100)} %`], [t('Profit factor', 'Facteur de profit'), s.profitFactor === Infinity ? 'inf.' : fx(s.profitFactor, 2)], [t('Average R', 'R moyen'), `${fx(s.avgR, 2)}R`], ['Trades', String(s.n)], [t('Max drawdown', 'Drawdown max'), i.money(-s.maxDD)]]
-  k.forEach(([l, v], n) => { const x = M + (n % 3) * ((W - 2 * M) / 3), y = 128 + Math.floor(n / 3) * 46; doc.setFontSize(9); ink([86, 102, 105]); doc.text(L(l), x, y); doc.setFontSize(15); doc.setFont('helvetica', 'bold'); ink([21, 32, 35]); doc.text(L(v), x, y + 18); doc.setFont('helvetica', 'normal') })
-  const c = equityCurve(i.trades), top = 236, H = 130
-  if (c.length > 1) {
-    const ys = [0, ...c.map(p => p.equity)], lo = Math.min(...ys), hi = Math.max(...ys), Y = (v: number) => top + H - (v - lo) / (hi - lo || 1) * H, X = (n: number) => M + n / (ys.length - 1) * (W - 2 * M)
-    doc.setFontSize(10); doc.setFont('helvetica', 'bold'); doc.text(L(t('Cumulative result', 'Résultat cumulé')), M, top - 10); doc.setFont('helvetica', 'normal')
-    doc.setDrawColor(211, 220, 218); doc.line(M, Y(0), W - M, Y(0)); doc.setDrawColor(150, 101, 10); doc.setLineWidth(1.4); ys.forEach((v, n) => { if (n) doc.line(X(n - 1), Y(ys[n - 1]), X(n), Y(v)) }); doc.setFontSize(8); ink([86, 102, 105]); doc.text(L(i.money(hi)), W - M, Y(hi) - 4, { align: 'right' })
-  }
-  const style = { styles: { fontSize: 8, cellPadding: 4, textColor: [21, 32, 35] as [number, number, number] }, headStyles: { fillColor: [228, 234, 233] as [number, number, number], textColor: [21, 32, 35] as [number, number, number] }, margin: { left: M, right: M } }
-  table(doc, { ...style, startY: top + H + 26, head: [[t('Market', 'Marché'), 'Trades', t('Win rate', 'Réussite'), t('Average R', 'R moyen'), 'P&L'].map(L)], body: groupBy(i.trades, x => x.pair).map(g => [g.key, String(g.n), `${Math.round(g.winRate * 100)} %`, fx(g.avgR, 2), i.money(g.net)].map(L)) })
+  const { pdfDoc } = await import('./fileKit'), { t, money } = i, has = (p: ReportPart) => (i.parts ?? REPORT_PARTS).includes(p), s = computeStats(i.trades), d = await pdfDoc(i.title, [i.period, i.owner]), P = (n: number) => `${Math.round(n * 100)} %`, c: DimCtx = { accounts: i.accounts, strategies: i.strategies, weekdays: i.weekdays ?? [], t }
+  d.figures([[t('Net result', 'Résultat net'), money(s.net)], [t('Win rate', 'Taux de réussite'), P(s.winRate)], [t('Profit factor', 'Facteur de profit'), s.profitFactor === Infinity ? 'inf.' : fx(s.profitFactor, 2)], [t('Average R', 'R moyen'), `${fx(s.avgR, 2)}R`], ['Trades', String(s.n)], [t('Max drawdown', 'Drawdown max'), money(-s.maxDD)], [t('Average win', 'Gain moyen'), money(s.avgWin)], [t('Average loss', 'Perte moyenne'), money(s.avgLoss)], [t('Winning days', 'Jours gagnants'), `${[...byDay(i.trades).values()].filter(x => x.pnl > 0).length} / ${s.days}`]])
+  if (i.comment?.trim()) d.text(t('My comment', 'Mon commentaire'), i.comment)
+  if (i.prev?.some(isClosed)) { const p = computeStats(i.prev); d.section(t('Against the period before', 'Face à la période précédente'), ['', t('This period', 'Cette période'), t('Before', 'Avant')], [[t('Net result', 'Résultat net'), money(s.net), money(p.net)], ['Trades', String(s.n), String(p.n)], [t('Win rate', 'Taux de réussite'), P(s.winRate), P(p.winRate)], [t('Average R', 'R moyen'), `${fx(s.avgR, 2)}R`, `${fx(p.avgR, 2)}R`], [t('Max drawdown', 'Drawdown max'), money(-s.maxDD), money(-p.maxDD)]], [1, 2]) }
+  const bars = (k: Dim, top = 12) => d.bars(dimName(k, t), breakdown(i.trades, k, c).slice(0, top).map(g => [g.key, g.net]), money)
+  if (has('charts') && s.n) { d.curve(t('Cumulative result', 'Résultat cumulé'), [0, ...equityCurve(i.trades).map(x => x.equity)]); if (months(i.trades).length > 1) bars('month', 24); if (c.weekdays.length) bars('weekday'); bars('session') }
+  const groups = (k: Dim) => { const g = breakdown(i.trades, k, c); if (g.length) d.section(dimName(k, t), ['', 'Trades', t('Win rate', 'Réussite'), t('Average R', 'R moyen'), 'P&L'], g.map(x => [x.key, String(x.n), P(x.winRate), fx(x.avgR, 2), money(x.net)]), [1, 2, 3, 4]) }
+  if (has('groups')) (['account', 'pair', 'strategy', 'direction', 'length'] as const).forEach(groups)
+  if (has('discipline')) (['plan', 'grade', 'exit', 'emotion', 'mistake'] as const).forEach(groups)
   const n = names(i)
-  table(doc, { ...style, startY: (doc as any).lastAutoTable.finalY + 22, head: [['Date', t('Market', 'Marché'), 'Direction', t('Account', 'Compte'), t('Strategy', 'Stratégie'), 'R', 'P&L'].map(L)], body: closedSorted(i.trades).map(x => [x.openedAt.replace('T', ' '), x.pair, x.direction === 'long' ? 'Long' : 'Short', n[x.accountId] ?? '-', n[x.strategyId!] ?? '-', (rOf(x) === undefined ? undefined : fx(rOf(x)!, 2)) ?? '-', i.money(x.pnl!)].map(L)) })
-  for (let p = 1, N = doc.getNumberOfPages(); p <= N; p++) { doc.setPage(p); doc.setFontSize(8); ink([86, 102, 105]); doc.text(`${p} / ${N}`, W - M, doc.internal.pageSize.getHeight() - 20, { align: 'right' }) }
-  return doc.output('blob')
+  if (has('trades')) d.section('Trades', ['Date', t('Market', 'Marché'), 'Direction', t('Account', 'Compte'), t('Strategy', 'Stratégie'), 'R', 'P&L'], closedSorted(i.trades).map(x => [x.openedAt.replace('T', ' '), x.pair, x.direction === 'long' ? 'Long' : 'Short', n[x.accountId] ?? '-', n[x.strategyId!] ?? '-', rOf(x) === undefined ? '-' : fx(rOf(x)!, 2), money(x.pnl!)]), [5, 6])
+  return d.done(t('Results of closed trades.', 'Résultats des trades clôturés.'))
+}
+/** Label and value pairs that describe one trade, for the gallery and its PDF. */
+export function tradeFacts(x: Trade, c: { accounts: Account[]; strategies: Strategy[]; t: T; money: (n: number) => string }): [string, string][] {
+  const { t, money } = c, rr = x.entry && x.stop && x.target && x.entry !== x.stop ? Math.abs(x.target - x.entry) / Math.abs(x.entry - x.stop) : undefined, m = minutes(x), num = (n?: number) => n === undefined ? undefined : String(n), balance = c.accounts.find(a => a.id === x.accountId)?.balance
+  return ([[t('Account', 'Compte'), c.accounts.find(a => a.id === x.accountId)?.name], [t('Strategy', 'Stratégie'), c.strategies.find(a => a.id === x.strategyId)?.name], ['Direction', x.direction === 'long' ? 'Long' : 'Short'], ['Session', x.session === 'Off-hours' ? t('Off-hours', 'Hors session') : x.session], [t('Opened', 'Ouverture'), x.openedAt.replace('T', ' ')], [t('Time in the trade', 'Durée du trade'), m === undefined ? undefined : lengthText(m, t)],
+    [t('Size (lots)', 'Taille (lots)'), num(x.size)], [t('Entry', 'Entrée'), num(x.entry)], ['Stop', num(x.stop)], [t('Target', 'Objectif'), num(x.target)], [t('Exit', 'Sortie'), num(x.exit)], [t('Risk', 'Risque'), `${money(x.risk)}${balance ? ` (${fx(x.risk / balance * 100, 2)} %)` : ''}`], [t('Planned ratio', 'Ratio prévu'), rr && `1:${fx(rr, 1)}`],
+    [t('How it ended', 'Fin du trade'), x.exitBy && exitName(x.exitBy, t)], [t('Setup quality', 'Qualité du setup'), x.grade], [t('Plan followed', 'Plan suivi'), x.followedPlan === undefined ? undefined : x.followedPlan ? t('Yes', 'Oui') : t('No', 'Non')], [t('Emotion', 'Émotion'), x.emotion && t(...EMOTIONS[x.emotion])], [t('Mistakes', 'Erreurs'), x.mistakes.join(', ')], [t('Major news nearby', 'Annonce majeure proche'), x.news && `${x.news.title} (${x.news.min} min)`]] as [string, string | undefined][]).filter((r): r is [string, string] => !!r[1])
+}
+export async function tradePdf(x: Trade, c: Parameters<typeof tradeFacts>[1] & { coach: string[]; images: { bytes: Uint8Array; width: number; height: number; caption?: string }[]; date: string }): Promise<Blob> {
+  const { pdfDoc } = await import('./fileKit'), { t, money } = c, d = await pdfDoc(`${x.pair} ${x.direction === 'long' ? 'Long' : 'Short'}`, [c.date]), r = rOf(x)
+  d.figures([[t('Net result', 'Résultat net'), x.pnl === undefined ? t('Open', 'Ouvert') : money(x.pnl)], ['R', r === undefined ? '-' : `${fx(r, 2)}R`], [t('Risk', 'Risque'), money(x.risk)]])
+  c.images.forEach(i => d.image(i.bytes, i.width, i.height, i.caption)); d.section(t('The trade', 'Le trade'), [], tradeFacts(x, c)); d.section(t('What the coach says', 'Ce que dit le coach'), [], c.coach.map(l => [l]))
+  d.section('Notes', [], ([[t('Before', 'Avant'), x.before], [t('During', 'Pendant'), x.during], [t('After', 'Après'), x.after], ['Notes', x.notes]] as [string, string | undefined][]).filter((n): n is [string, string] => !!n[1]?.trim()))
+  return d.done('Meridian')
 }

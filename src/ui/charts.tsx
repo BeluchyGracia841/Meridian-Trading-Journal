@@ -44,10 +44,10 @@ export function Bars({ data, fmt, neutral }: { data: Bar[]; fmt: (n: number) => 
     <span className="bar-t"><i className={neutral ? '' : d.value >= 0 ? 'pos' : 'neg'} style={{ left: `${d.value >= 0 ? zero : zero - -d.value / span * 100}%`, width: `${Math.abs(d.value) / span * 100}%` }} /><u style={{ left: `${zero}%` }} /></span>
     <span className="bar-v num">{fmt(d.value)}{d.sub && <small>{d.sub}</small>}</span></li>)}</ul>
 }
-export function Columns({ data, fmt, label, height = 180, counts }: { counts?: boolean; data: (Bar & { negative?: boolean })[]; fmt: (n: number) => string; label: string; height?: number }) {
+export function Columns({ data, fmt, label, height = 180, counts, show }: { counts?: boolean; /** Print each value above its label. */ show?: boolean; data: (Bar & { negative?: boolean })[]; fmt: (n: number) => string; label: string; height?: number }) {
   const max = Math.max(0, ...data.map(d => d.value)), min = Math.min(0, ...data.map(d => d.value)), span = max - min || 1
   return <div className="columns" role="img" aria-label={label} style={{ height }}>{data.map(d => <div key={d.label} title={`${d.label}: ${fmt(d.value)}${d.sub ? ` · ${d.sub}` : ''}`}>
-    <span className="col-t"><i className={d.value < 0 || d.negative ? 'neg' : 'pos'} style={{ bottom: `${(d.value >= 0 ? -min : -min + d.value) / span * 100}%`, height: `${Math.abs(d.value) / span * 100}%` }} /></span><small>{counts && <b>{d.value}<br /></b>}{d.label}</small></div>)}</div>
+    <span className="col-t"><i className={d.value < 0 || d.negative ? 'neg' : 'pos'} style={{ bottom: `${(d.value >= 0 ? -min : -min + d.value) / span * 100}%`, height: `${Math.abs(d.value) / span * 100}%` }} /></span><small>{counts ? <b>{d.value}<br /></b> : show && <b>{fmt(d.value)}<br /></b>}{d.label}</small></div>)}</div>
 }
 export function Heat({ rows, cols, cell, fmt }: { rows: string[]; cols: string[]; cell: (r: number, c: number) => { v: number; n: number } | undefined; fmt: (n: number) => string }) {
   const { t } = useApp(), max = Math.max(1e-9, ...rows.flatMap((_, r) => cols.map((_, c) => Math.abs(cell(r, c)?.v ?? 0))))
@@ -60,4 +60,25 @@ export function Spark({ values }: { values: number[] }) {
   if (values.length < 2) return <svg className="spark" viewBox="0 0 100 30" aria-hidden />
   const lo = Math.min(...values), hi = Math.max(...values)
   return <svg className="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden><polyline points={values.map((v, i) => `${i / (values.length - 1) * 100},${28 - (v - lo) / (hi - lo || 1) * 26}`).join(' ')} fill="none" stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" /></svg>
+}
+
+export interface Serie { name: string; points: { day: string; y: number }[] }
+/** Several series on one time axis. The legend names each line and gives its last value. At most six lines. */
+export function MultiLine({ series, fmt, date, label, height = 270 }: { series: Serie[]; fmt: (n: number) => string; date: (day: string) => string; label: string; height?: number }) {
+  const [ref, w] = useWidth(), [hi, setHi] = useState<number | null>(null), days = [...new Set(series.flatMap(s => s.points.map(p => p.day)))].sort(); if (!days.length) return null
+  const ms = (d: string) => Date.parse(d + 'T12:00'), a = ms(days[0]), z = ms(days.at(-1)!), ys = series.flatMap(s => s.points.map(p => p.y)), lo0 = Math.min(0, ...ys), hi0 = Math.max(0, ...ys), pad = (hi0 - lo0 || 1) * .08, lo = lo0 ? lo0 - pad : 0, top = hi0 ? hi0 + pad : pad, L = 64, R = 14, T = 10, B = 26, H = height
+  const X = (d: string) => L + (z === a ? .5 : (ms(d) - a) / (z - a)) * (w - L - R), Y = (v: number) => T + (top - v) / (top - lo || 1) * (H - T - B), at = (s: Serie, d: string) => { let v: number | undefined; for (const p of s.points) { if (p.day > d) break; v = p.y } return v }
+  const cur = hi === null ? null : days[Math.min(hi, days.length - 1)], n = Math.max(2, Math.min(6, Math.floor((w - L) / 100))), marks = [...new Set(Array.from({ length: n }, (_, i) => days[Math.round(i / (n - 1) * (days.length - 1))]))].filter((d, i, l) => !i || X(d) - X(l[i - 1]) > 62), color = (i: number) => `var(--s${i % 6 + 1})`
+  return <div className="chart" ref={ref}>
+    <svg width={w} height={H} role="img" aria-label={label} tabIndex={0} onPointerLeave={() => setHi(null)} onBlur={() => setHi(null)}
+      onPointerMove={e => { const x = e.clientX - e.currentTarget.getBoundingClientRect().left; let k = 0; days.forEach((d, i) => { if (Math.abs(X(d) - x) < Math.abs(X(days[k]) - x)) k = i }); setHi(k) }}
+      onKeyDown={e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); setHi(h => Math.max(0, Math.min(days.length - 1, (h ?? days.length - 1) + d))) } }}>
+      {ticks(lo, top).map(v => <g key={v}><line className="grid" x1={L} x2={w - R} y1={Y(v)} y2={Y(v)} style={v === 0 ? { stroke: 'var(--muted)' } : undefined} /><text className="axis" x={L - 8} y={Y(v) + 4} textAnchor="end">{fmt(v)}</text></g>)}
+      {marks.map((d, i) => <text key={d} className="axis" x={X(d)} y={H - 6} textAnchor={X(d) > w - 40 ? 'end' : i ? 'middle' : 'start'}>{date(d)}</text>)}
+      {series.map((s, i) => <path key={s.name} d={s.points.map((p, k) => `${k ? 'L' : 'M'}${X(p.day).toFixed(1)},${Y(p.y).toFixed(1)}`).join('')} fill="none" stroke={color(i)} strokeWidth={2} strokeLinejoin="round" />)}
+      {cur && <><line className="cross" x1={X(cur)} x2={X(cur)} y1={T} y2={H - B} />{series.map((s, i) => { const v = at(s, cur); return v === undefined ? null : <circle key={s.name} cx={X(cur)} cy={Y(v)} r={5} fill={color(i)} stroke="var(--surface)" strokeWidth={2} /> })}</>}
+    </svg>
+    {cur && <div className="tip" style={{ left: Math.min(Math.max(X(cur), 100), w - 100), top: 4 }}><span>{date(cur)}</span>{series.map((s, i) => { const v = at(s, cur); return v === undefined ? null : <span key={s.name} className="key"><i style={{ background: color(i) }} />{s.name} <b>{fmt(v)}</b></span> })}</div>}
+    <ul className="keys">{series.map((s, i) => <li key={s.name} className="key"><i style={{ background: color(i) }} />{s.name} <b className="num">{fmt(s.points.at(-1)?.y ?? 0)}</b></li>)}</ul>
+  </div>
 }

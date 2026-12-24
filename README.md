@@ -45,6 +45,13 @@ Il n'y a rien d'autre à régler : chaque personne crée son compte (nom d'utili
 - **Gestion du risque** : réponse claire à « puis-je trader maintenant ? », limites jour, semaine et mois, positions ouvertes, respect de la taille, taux de réussite nécessaire et simulation des 100 prochains trades.
 - **Calendrier** : affichage en argent, en R ou en respect du plan, note et repos par jour, objectifs du mois et habitudes.
 
+## Analyses, comptes, rapports et galerie
+
+- **Analyses** : quatre vues (performance, comptes, moments, comportement), comparaison avec la période précédente, profil de trader noté sur 100, 15 façons de grouper les résultats.
+- **Comptes** : courbe de solde, objectif, détail par compte, dépôts et sorties, correction du solde, archivage, relevé PDF.
+- **Rapports** : graphiques à l'écran, dans le PDF et à l'impression, choix des parties, commentaire, fichier Excel détaillé.
+- **Galerie** : une carte par capture, rapport complet du trade, légende, suppression (une ou plusieurs), comparaison de deux captures, entraînement de l'œil.
+
 ## Le coach et le plan de trading
 
 - **Mon plan de trading** : écris ton plan, ou importe un fichier Word (.docx) ou PDF de 4 Mo au plus. L'app repère les règles courantes (risque, trades par jour, ratio, horaires, marchés, annonces) et te les fait vérifier. Un PDF scanné, sans texte, n'est pas lisible.

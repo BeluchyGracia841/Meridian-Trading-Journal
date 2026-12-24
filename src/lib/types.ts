@@ -76,6 +76,11 @@ export interface Account extends Row {
   /** How a prop phase ended, and the phase it came from. */
   ended?: { result: 'passed' | 'failed' | 'closed'; day: string }
   fromId?: string
+  /** Deposits, withdrawals (negative) and corrections that are not trades. */
+  moves?: { id: string; date: string; amount: number; note?: string }[]
+  /** Balance the trader wants to reach, and free notes. */
+  goal?: number
+  note?: string
   prop?: PropRules
 }
 export interface Strategy extends Row { name: string; description: string; rules: string[]; timeframe?: string; markets?: string }

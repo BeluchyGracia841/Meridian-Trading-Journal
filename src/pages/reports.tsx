@@ -1,0 +1,41 @@
+import { useMemo, useState } from 'react'
+import { FileSpreadsheet, FileText, Printer, Table2 } from 'lucide-react'
+import { useApp } from '../lib/app'
+import { before, between, breakdown, dimName } from '../lib/perf'
+import { csvReport, excelReport, pdfReport, REPORT_PARTS, type ReportInput, type ReportPart } from '../lib/report'
+import { addDays, byDay, computeStats, isClosed, parseDay, today, tradeDay, weekStart } from '../lib/stats'
+import { Columns } from '../ui/charts'
+import { Btn, Card, download, Empty, Field, Page, Tabs } from '../ui/kit'
+import { AccountLines, AccountTable, By, Curves, Extremes, Figures, Monthly, PlanLines, Rolling, ScoreCard, SessionHeat, Spread, useDims } from '../ui/perfviews'
+import { GroupTable, Insights, NoTrades } from './workspace'
+
+type Span = 'week' | 'month' | 'last' | 'quarter' | 'year' | 'all' | 'custom'
+export default function Reports() {
+  const { t, trades, data, money, fmtDate, settings, profile, toast, locale, accountId } = useApp(), dims = useDims(), now = today(), [span, setSpan] = useState<Span>('month'), [a, setA] = useState(addDays(now, -30)), [b, setB] = useState(now), [busy, setBusy] = useState(false), [parts, setParts] = useState<ReportPart[]>(REPORT_PARTS), [comment, setComment] = useState('')
+  const [from, to] = useMemo((): [string, string] => {
+    const q = Math.floor(parseDay(now).getMonth() / 3) * 3 + 1, m1 = now.slice(0, 8) + '01', end = addDays(m1, -1), all = trades.filter(isClosed).map(tradeDay).sort()
+    return { week: [weekStart(now), now], month: [m1, now], last: [end.slice(0, 8) + '01', end], quarter: [`${now.slice(0, 5)}${String(q).padStart(2, '0')}-01`, now], year: [now.slice(0, 5) + '01-01', now], all: [all[0] ?? now, now], custom: [a, b] }[span] as [string, string]
+  }, [span, a, b, now, trades])
+  const ts = useMemo(() => between(trades, from, to), [trades, from, to]), prev = useMemo(() => span === 'all' ? undefined : between(trades, ...before(from, to)), [trades, from, to, span]), n = ts.filter(isClosed).length, days = [...byDay(ts)], has = (p: ReportPart) => parts.includes(p)
+  const period = `${fmtDate(from, { dateStyle: 'medium' })} – ${fmtDate(to, { dateStyle: 'medium' })}`, only = data.accounts.find(x => x.id === accountId)
+  // Exports always contain real amounts, even when the screen hides them.
+  const plain = (x: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: settings.currency, currencyDisplay: 'code', maximumFractionDigits: 2 }).format(x)
+  const input: ReportInput = { trades: ts, prev, comment, parts, weekdays: dims.weekdays, accounts: data.accounts, strategies: data.strategies, title: t('Performance report', 'Rapport de performance'), period: only ? `${period}, ${only.name}` : period, owner: profile.name, currency: settings.currency, t, money: plain }
+  const run = async (kind: 'pdf' | 'xlsx' | 'csv') => { setBusy(true); try { const file = `meridian-${from}-${to}.${kind}`; if (kind === 'csv') download(file, csvReport(input), 'text/csv;charset=utf-8'); else download(file, await (kind === 'pdf' ? pdfReport : excelReport)(input)); toast(t(`${file} created`, `${file} créé`)) } catch (e) { console.error(e); toast(t('The file could not be created. Try again.', 'Le fichier n’a pas pu être créé. Réessaie.')) } finally { setBusy(false) } }
+  const names: Record<ReportPart, string> = { charts: t('Charts', 'Graphiques'), groups: t('Breakdown', 'Détail par groupe'), discipline: t('Discipline', 'Discipline'), trades: t('Trade list', 'Liste des trades') }, s = computeStats(ts), p = prev?.some(isClosed) ? computeStats(prev) : null
+  const table = (k: 'pair' | 'strategy' | 'session' | 'length', l: string) => <Card title={l}><GroupTable label={dimName(k, t)} groups={breakdown(ts, k, dims)} /></Card>
+  return <Page title={t('Performance report', 'Rapport de performance')} lead={only ? `${period}, ${only.name}` : period} actions={<div className="row no-print"><Btn kind="primary" icon={FileText} disabled={busy || !n} onClick={() => run('pdf')}>PDF</Btn><Btn icon={FileSpreadsheet} disabled={busy || !ts.length} onClick={() => run('xlsx')}>Excel</Btn><Btn icon={Table2} disabled={busy || !ts.length} onClick={() => run('csv')}>CSV</Btn><Btn icon={Printer} aria-label={t('Print', 'Imprimer')} onClick={() => print()} /></div>}>
+    <div className="row no-print"><Tabs label={t('Period', 'Période')} value={span} onChange={setSpan} items={[['week', t('Week', 'Semaine')], ['month', t('Month', 'Mois')], ['last', t('Last month', 'Mois dernier')], ['quarter', t('Quarter', 'Trimestre')], ['year', t('Year', 'Année')], ['all', t('All', 'Tout')], ['custom', t('Custom', 'Au choix')]]} />{span === 'custom' && <><input type="date" style={{ width: 'auto' }} aria-label={t('From', 'Du')} value={a} max={b} onChange={e => e.target.value && setA(e.target.value)} /><input type="date" style={{ width: 'auto' }} aria-label={t('To', 'Au')} value={b} min={a} onChange={e => e.target.value && setB(e.target.value)} /></>}</div>
+    {!n ? trades.some(isClosed) ? <Empty title={t('No closed trade in this period', 'Aucun trade clôturé sur cette période')} body={t('Choose another period to build the report.', 'Choisis une autre période pour créer le rapport.')} /> : <NoTrades /> : <>
+      <Card title={t('In short', 'En bref')}><p className="brief">{t(`${s.n} trades over ${s.days} days, for ${money(s.net, { sign: true })}. ${Math.round(s.winRate * 100)}% were winners.`, `${s.n} trade${s.n > 1 ? 's' : ''} sur ${s.days} jour${s.days > 1 ? 's' : ''}, pour ${money(s.net, { sign: true })}. ${Math.round(s.winRate * 100)} % de gagnants.`)} {p && (s.net >= p.net ? t(`That is ${money(s.net - p.net)} better than the period before.`, `C’est ${money(s.net - p.net)} de mieux que la période précédente.`) : t(`That is ${money(p.net - s.net)} less than the period before.`, `C’est ${money(p.net - s.net)} de moins que la période précédente.`))}</p></Card>
+      <Figures ts={ts} prev={prev} /><ScoreCard ts={ts} />
+      <Card title={t('Prepare the report', 'Préparer le rapport')} className="no-print"><div className="stack"><div className="field"><span>{t('What it contains', 'Ce qu’il contient')}</span><div className="chips">{REPORT_PARTS.map(k => <button key={k} type="button" aria-pressed={has(k)} onClick={() => setParts(l => l.includes(k) ? l.filter(x => x !== k) : REPORT_PARTS.filter(x => x === k || l.includes(x)))}>{names[k]}</button>)}</div><small className="muted">{t('Applies to this page, the PDF and the print. The Excel file always holds everything.', 'Vaut pour cette page, le PDF et l’impression. Le fichier Excel contient toujours tout.')}</small></div>
+        <Field label={t('My comment', 'Mon commentaire')} hint={t('Printed in the PDF. It is not kept once you leave the page.', 'Écrit dans le PDF. Il n’est pas gardé quand tu quittes la page.')}><textarea rows={3} maxLength={1500} value={comment} onChange={e => setComment(e.target.value)} placeholder={t('E.g. a calm month, I respected my daily limit.', 'Ex. : un mois calme, j’ai respecté ma limite du jour.')} /></Field></div></Card>
+      {has('charts') && <><Curves ts={ts} />{days.length <= 31 ? <Card title={t('Result by day', 'Résultat par jour')}><Columns height={220} show={days.length <= 12} label={t('Result by day', 'Résultat par jour')} fmt={x => money(x, { sign: true, digits: 0 })} data={days.map(([d, v]) => ({ label: fmtDate(d, days.length > 12 ? { day: 'numeric' } : undefined), value: v.pnl, sub: `${v.trades.length} trades` }))} /></Card> : <Monthly ts={ts} />}
+        <div className="grid g2"><By ts={ts} dim="weekday" /><Spread ts={ts} /></div><SessionHeat ts={ts} />{n > 40 && <Rolling ts={ts} />}{!only && <AccountLines ts={ts} />}</>}
+      {has('groups') && <>{!only && <AccountTable ts={ts} />}<div className="grid g2">{table('pair', t('By market', 'Par marché'))}{table('strategy', t('By strategy', 'Par stratégie'))}</div><div className="grid g2">{table('session', t('By session', 'Par session'))}{table('length', t('By time in the trade', 'Par durée du trade'))}</div></>}
+      {has('discipline') && <><PlanLines ts={ts} /><div className="grid g2"><By ts={ts} dim="mistake" /><By ts={ts} dim="emotion" /></div></>}
+      {has('trades') && <Extremes ts={ts} />}
+      <Card title={t('What your trades say', 'Ce que disent tes trades')}><Insights trades={ts} /></Card></>}
+  </Page>
+}
