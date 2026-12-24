@@ -104,9 +104,10 @@ export interface CoachReport { headline: string; summary: string; strengths: str
 
 /** Rules the coach can check. Risk per trade and daily loss live in Settings, which the whole app uses. */
 export interface PlanRules { pairs: string[]; sessions: Session[]; from?: string; to?: string; maxTrades?: number; maxLosses?: number; minRR?: number; newsMinutes?: number }
-/** The trader's own plan: one row, id "main". */
-export interface TradingPlan extends Row { text: string; rules: PlanRules; file?: { name: string; size: number } }
-/** The original document, id "plan". Kept apart because it is heavy. */
+export interface PlanVersion { at: number; text: string; rules: PlanRules; riskPct: number; dailyLossPct: number }
+/** A plan written by the trader. The coach follows the active one. `savedAt` is the last change of its content. */
+export interface TradingPlan extends Row { name?: string; text: string; rules: PlanRules; file?: { name: string; size: number }; active?: boolean; riskPct?: number; dailyLossPct?: number; savedAt?: number; readOn?: string; history?: PlanVersion[] }
+/** The original document of a plan. Kept apart because it is heavy. */
 export interface PlanFile extends Row { name: string; data: string }
 
 export interface Reminders {

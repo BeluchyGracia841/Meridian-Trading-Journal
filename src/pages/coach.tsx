@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert } from 'lucide-react'
 import { useApp } from '../lib/app'
+import { activePlan } from '../lib/plans'
 import { bookOf } from '../lib/routine'
 import { adherence, checkTrade, commonMistakes, dayBrief, isCopy, mistakeTip, ruleName, tradeVerdict, type Line } from '../lib/advisor'
 import { coachInput, localReport, periodOf, shift, slices, within, type PeriodKind } from '../lib/coach'
@@ -22,7 +23,7 @@ export function Lines({ list }: { list: Line[] }) { const { t } = useApp(); retu
 
 export default function Coach() {
   const { t, trades, data, settings, money, fmtDate, locale, editTrade } = useApp(), { events } = useNews(), now = useNow(60000)
-  const [p, setP] = useState(() => periodOf('week', today())), plan = data.tplan.find(x => x.id === 'main')
+  const [p, setP] = useState(() => periodOf('week', today())), plan = activePlan(data.tplan)
   const ctx = useMemo(() => ({ plan, settings, accounts: data.accounts, trades: data.trades, events, t }), [plan, settings, data.accounts, data.trades, events, t])
   const ts = useMemo(() => within(trades, p), [trades, p]), s = computeStats(ts), prev = computeStats(within(trades, shift(p, -1)))
   const kept = useMemo(() => plan && adherence(ts, ctx), [ts, ctx, plan]), report = useMemo(() => localReport(coachInput({ ...data, trades, settings, plan: kept }, p), n => money(n)), [data, trades, settings, p, kept, money])

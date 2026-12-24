@@ -41,6 +41,7 @@ Il n'y a rien d'autre à régler : chaque personne crée son compte (nom d'utili
 ## Le coach et le plan de trading
 
 - **Mon plan de trading** : écris ton plan, ou importe un fichier Word (.docx) ou PDF de 4 Mo au plus. L'app repère les règles courantes (risque, trades par jour, ratio, horaires, marchés, annonces) et te les fait vérifier. Un PDF scanné, sans texte, n'est pas lisible.
+- **Plans enregistrés** : une fois enregistré, le plan s'affiche en sections, avec ses règles, et le formulaire se vide pour en écrire un autre. On peut garder plusieurs plans ; le coach en suit un seul, au choix. Chaque plan se modifie, se duplique, se supprime, s'exporte en PDF et garde ses 10 versions précédentes. La page montre aussi les trades qui le respectent et ce qui manque au plan.
 - **Le coach** compare tes trades à ce plan, suit tes erreurs courantes, tient compte des annonces majeures et te conseille pendant la saisie d'un trade.
 
 Le coach applique des règles fixes sur l'appareil. Il est gratuit, fonctionne sans clé et n'envoie rien. Ce n'est pas une IA générative : il ne comprend pas le texte libre au-delà des règles repérées.

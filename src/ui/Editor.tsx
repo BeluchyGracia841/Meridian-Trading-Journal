@@ -1,3 +1,4 @@
+import { activePlan } from '../lib/plans'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AlertTriangle, Bot, FileSpreadsheet, ImagePlus, Trash2, X } from 'lucide-react'
@@ -51,7 +52,7 @@ export function TradeEditor({ initial }: { initial: Partial<Trade> }) {
   const badStop = !!d.entry && !!d.stop && (d.direction === 'long' ? d.stop >= d.entry : d.stop <= d.entry)
 
   // The coach reads the trade while it is typed, and asks once before saving one that breaks a rule. It never blocks.
-  const plan = data.tplan.find(p => p.id === 'main'), ctx = { plan, settings, accounts: data.accounts, trades: data.trades, events, t }
+  const plan = activePlan(data.tplan), ctx = { plan, settings, accounts: data.accounts, trades: data.trades, events, t }
   const typed = { ...d, id: d.id ?? '', pair: (d.pair ?? '').trim(), risk: d.risk ?? 0 } as Trade, ready = !!typed.pair && !!d.openedAt
   const breaches = ready ? checkTrade(typed, ctx) : [], hints = ready && !d.id ? newTradeHints(typed, ctx, n => money(n)) : [], firm = (x: Trade) => accounts.filter(a => a.prop && (a.id === x.accountId || (!d.id && copies.includes(a.id)))).flatMap(a => { const k = a.id === x.accountId ? 1 : a.copyRatio ?? 1; return propWarnings({ ...x, accountId: a.id, risk: x.risk * k, size: x.size && x.size * k }, a, data.trades, data.payouts, events, t, n => money(n)) })
   const reasons: { text: string; tip?: string }[] = !ready ? [] : [...breaches.map(b => ({ text: b.text, tip: ruleTip(b.rule, t) })), ...firm(typed).map(text => ({ text })),

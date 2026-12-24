@@ -1,3 +1,4 @@
+import { activePlan } from '../lib/plans'
 import { useApp } from '../lib/app'
 import { checkTrade } from '../lib/advisor'
 import { useNews } from '../lib/news'
@@ -21,7 +22,7 @@ export function useTradeExport() {
   return async (x: Trade) => {
     try {
       const shots = (await db.of('shots').where('tradeId').equals(x.id).toArray()).filter(s => !s.deleted), images = (await Promise.all(shots.map(s => jpeg(s.data)))).filter((i): i is SheetImage => !!i)
-      const coach = x.ignored?.length ? x.ignored : checkTrade(x, { plan: data.tplan.find(p => p.id === 'main'), settings, accounts: data.accounts, trades: data.trades, events, t }).map(b => b.text)
+      const coach = x.ignored?.length ? x.ignored : checkTrade(x, { plan: activePlan(data.tplan), settings, accounts: data.accounts, trades: data.trades, events, t }).map(b => b.text)
       const blob = await excelTrade(x, { accounts: data.accounts, strategies: data.strategies, currency: settings.currency, t }, { emotion: x.emotion && t(...EMOTIONS[x.emotion]), coach, images })
       download(`trade-${x.pair.replace(/[^A-Za-z0-9]+/g, '')}-${x.openedAt.slice(0, 16).replace('T', '-').replace(':', 'h')}.xlsx`, blob)
       toast(shots.length > images.length ? t('Excel file ready, but one screenshot could not be added.', 'Fichier Excel prêt, mais une capture n’a pas pu être ajoutée.') : t('Excel file ready', 'Fichier Excel prêt'))
